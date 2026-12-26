@@ -9,6 +9,7 @@ Dự án học tập và nghiên cứu độc lập về xử lý ảnh MRI, thu
 ├── data/
 ├── models/
 ├── notebooks/
+│   └── dataset_exploration.ipynb
 ├── results/
 ├── docs/
 │   └── dataset.md
@@ -16,6 +17,7 @@ Dự án học tập và nghiên cứu độc lập về xử lý ảnh MRI, thu
 ├── dataset.py
 ├── audit_dataset.py
 ├── config.py
+├── visualization.py
 ├── requirements.txt
 ├── README.md
 ├── AGENTS.md
@@ -79,3 +81,7 @@ patient = load_patient(patients[0], BRATS2020)
 ```
 
 `patient.mri` có dạng `(C, X, Y, Z)`. `patient.segmentation` có dạng `(X, Y, Z)` khi có nhãn. Xem [tài liệu dữ liệu](docs/dataset.md) để hiểu ý nghĩa hình học, nhãn và cách đọc báo cáo.
+
+## Khảo sát ảnh MRI
+
+Mở [notebook khảo sát dữ liệu](notebooks/dataset_exploration.ipynb) để xem các mặt phẳng giải phẫu, lớp phủ mặt nạ và phân bố cường độ theo bệnh nhân. Đặt `REPO_ROOT` và `DATASET_ROOT` theo vị trí kho và dữ liệu trên Kaggle. Hình PNG và thống kê JSON được xuất vào `results/raw_dataset_visualization/`.
