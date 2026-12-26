@@ -1,0 +1,1525 @@
+{
+  "source": "https://www.kaggle.com/datasets/awsaf49/brats20-dataset-training-validation",
+  "split": "validation",
+  "directory": "/kaggle/input/datasets/awsaf49/brats20-dataset-training-validation/BraTS2020_ValidationData/MICCAI_BraTS2020_ValidationData",
+  "mode": "metadata",
+  "errors": [],
+  "patients": [
+    {
+      "patient_id": "BraTS20_Validation_001",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_002",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_003",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_004",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_005",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_006",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_007",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_008",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_009",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_010",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_011",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_012",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_013",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_014",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_015",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_016",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_017",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_018",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_019",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_020",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_021",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_022",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_023",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_024",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_025",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_026",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_027",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_028",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "int16",
+        "flair": "float32"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_029",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_030",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_031",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_032",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_033",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_034",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_035",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_036",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_037",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_038",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_039",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_040",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_041",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_042",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_043",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_044",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_045",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_046",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_047",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_048",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_049",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_050",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_051",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_052",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_053",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_054",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_055",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_056",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_057",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_058",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_059",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_060",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_061",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_062",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_063",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_064",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_065",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_066",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_067",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_068",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_069",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_070",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_071",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_072",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_073",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_074",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_075",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_076",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_077",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_078",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_079",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_080",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_081",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_082",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_083",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_084",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_085",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_086",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_087",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_088",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_089",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_090",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_091",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_092",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_093",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_094",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_095",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_096",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_097",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_098",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_099",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_100",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_101",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_102",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_103",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_104",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_105",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_106",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_107",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_108",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_109",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_110",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_111",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_112",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_113",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_114",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_115",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_116",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_117",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_118",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_119",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_120",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_121",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_122",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_123",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_124",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Validation_125",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32"
+      },
+      "class_counts": null
+    }
+  ],
+  "summary": {
+    "patients_found": 125,
+    "patients_expected": 125,
+    "patients_with_errors": 0,
+    "patients_with_warnings": 0,
+    "error_count": 0,
+    "warning_count": 0,
+    "volumes_with_readable_metadata": 500,
+    "storage_dtypes": {
+      "int16": 457,
+      "float32": 43
+    },
+    "masks_in_class_distribution": 0,
+    "class_counts": null,
+    "class_fractions": null
+  }
+}

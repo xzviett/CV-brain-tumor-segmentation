@@ -1,0 +1,4824 @@
+{
+  "source": "https://www.kaggle.com/datasets/awsaf49/brats20-dataset-training-validation",
+  "split": "training",
+  "directory": "/kaggle/input/datasets/awsaf49/brats20-dataset-training-validation/BraTS2020_TrainingData/MICCAI_BraTS2020_TrainingData",
+  "mode": "metadata",
+  "errors": [],
+  "patients": [
+    {
+      "patient_id": "BraTS20_Training_001",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_002",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_003",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_004",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_005",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_006",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_007",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_008",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_009",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_010",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_011",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_012",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_013",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_014",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_015",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_016",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_017",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_018",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_019",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_020",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_021",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_022",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_023",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_024",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_025",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_026",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_027",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_028",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_029",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_030",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_031",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_032",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_033",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_034",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_035",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_036",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_037",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_038",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_039",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_040",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_041",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_042",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_043",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_044",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_045",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_046",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_047",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_048",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_049",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_050",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_051",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_052",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_053",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_054",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_055",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_056",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_057",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_058",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_059",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_060",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_061",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_062",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_063",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_064",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_065",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_066",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_067",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_068",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_069",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_070",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_071",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_072",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_073",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_074",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_075",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_076",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_077",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_078",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_079",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_080",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_081",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_082",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_083",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_084",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_085",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_086",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_087",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_088",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_089",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_090",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_091",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_092",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_093",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_094",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_095",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_096",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_097",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_098",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_099",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_100",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_101",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_102",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_103",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_104",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_105",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_106",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_107",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_108",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_109",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_110",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_111",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_112",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_113",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_114",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_115",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_116",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_117",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_118",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_119",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_120",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_121",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_122",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_123",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_124",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_125",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_126",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_127",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_128",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_129",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_130",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_131",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_132",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_133",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_134",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_135",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_136",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_137",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_138",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_139",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_140",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_141",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_142",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_143",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_144",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_145",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_146",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_147",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_148",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_149",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_150",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_151",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_152",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_153",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_154",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_155",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_156",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_157",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_158",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_159",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_160",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_161",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_162",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_163",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_164",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_165",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_166",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_167",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_168",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_169",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_170",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_171",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_172",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_173",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_174",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_175",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_176",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_177",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_178",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_179",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_180",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_181",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_182",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_183",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_184",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_185",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_186",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_187",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_188",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_189",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_190",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_191",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_192",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_193",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_194",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_195",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_196",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_197",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_198",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_199",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_200",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_201",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_202",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_203",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_204",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_205",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_206",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_207",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_208",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_209",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_210",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_211",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_212",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_213",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_214",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_215",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_216",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_217",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_218",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_219",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_220",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_221",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_222",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_223",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_224",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_225",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_226",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_227",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_228",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_229",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_230",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_231",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_232",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_233",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_234",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_235",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_236",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_237",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_238",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_239",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_240",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_241",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_242",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_243",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_244",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_245",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_246",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_247",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_248",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_249",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_250",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_251",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_252",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_253",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_254",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_255",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_256",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_257",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_258",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_259",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_260",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_261",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_262",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_263",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_264",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_265",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_266",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_267",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_268",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_269",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_270",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_271",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_272",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_273",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_274",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_275",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_276",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_277",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_278",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_279",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_280",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_281",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_282",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_283",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_284",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_285",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_286",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_287",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_288",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_289",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_290",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_291",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_292",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_293",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_294",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_295",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_296",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_297",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_298",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_299",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_300",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_301",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_302",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_303",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_304",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_305",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_306",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_307",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_308",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_309",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_310",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_311",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_312",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_313",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_314",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_315",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_316",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_317",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_318",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_319",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_320",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_321",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_322",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_323",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_324",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_325",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_326",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_327",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_328",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_329",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_330",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_331",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_332",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_333",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_334",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_335",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "int16",
+        "t1ce": "int16",
+        "t2": "int16",
+        "flair": "int16",
+        "segmentation": "uint8"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_336",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_337",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_338",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_339",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_340",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_341",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_342",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_343",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_344",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_345",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_346",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_347",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_348",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_349",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_350",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_351",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_352",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_353",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_354",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_355",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "int16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_356",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_357",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_358",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_359",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_360",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_361",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_362",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_363",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_364",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_365",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_366",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_367",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_368",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    },
+    {
+      "patient_id": "BraTS20_Training_369",
+      "errors": [],
+      "warnings": [],
+      "storage_dtypes": {
+        "t1": "float32",
+        "t1ce": "float32",
+        "t2": "float32",
+        "flair": "float32",
+        "segmentation": "uint16"
+      },
+      "class_counts": null
+    }
+  ],
+  "summary": {
+    "patients_found": 369,
+    "patients_expected": 369,
+    "patients_with_errors": 0,
+    "patients_with_warnings": 0,
+    "error_count": 0,
+    "warning_count": 0,
+    "volumes_with_readable_metadata": 1845,
+    "storage_dtypes": {
+      "int16": 1411,
+      "uint8": 255,
+      "uint16": 43,
+      "float32": 136
+    },
+    "masks_in_class_distribution": 0,
+    "class_counts": null,
+    "class_fractions": null
+  }
+}
