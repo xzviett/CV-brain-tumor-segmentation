@@ -1,8 +1,9 @@
 # Quy tắc phát triển
 
-- Ưu tiên hiểu thuật toán và tái lập thí nghiệm. Giữ mã dễ đọc, dùng các mô-đun ở thư mục gốc và chỉ thêm lớp trừu tượng khi có nhu cầu cụ thể.
-- Dùng Python 3.11 và môi trường `.venv` có sẵn trên Windows. Cài từ `requirements.txt` và chạy `python -m unittest discover -s tests -v` từ thư mục gốc. Dùng cùng các lệnh đó trên Kaggle.
-- Viết tài liệu cho người đọc bằng tiếng Việt. Dùng tiếng Anh cho mã nguồn, định danh, chú thích, docstring và thông báo CLI.
-- Giữ mã đọc và kiểm tra dữ liệu độc lập với mô hình. Chọn gốc dữ liệu bằng `--root` khi chạy `python audit_dataset.py`.
-- Chỉ đọc dữ liệu MRI gốc. Dùng fixture nhỏ, xác định được và chạy ngoại tuyến cho kiểm thử. Giữ dữ liệu, môi trường ảo, checkpoint và báo cáo sinh tự động ngoài Git.
-- Chờ PO duyệt trước khi commit hoặc push phần nền tảng dữ liệu BraTS2020.
+- Viết thuật toán có thể dùng lại trong các mô-đun Python ở thư mục gốc. Giữ cấu trúc đơn giản và tách mã đọc dữ liệu khỏi mô hình.
+- Đặt tên notebook theo thứ tự nghiên cứu, dạng `01_dataset_exploration.ipynb`. Trình bày câu hỏi, phương pháp, mã chạy, kết quả và diễn giải trong notebook.
+- Giữ hình, bảng và đầu ra có ý nghĩa từ thí nghiệm thật khi commit notebook. Không bịa kết quả hoặc trình bày đầu ra tổng hợp như kết quả trên dữ liệu thật.
+- Lưu kết quả có thể dùng lại dưới `results/<tên_notebook>/`. Giữ dữ liệu gốc, môi trường ảo, checkpoint và thông tin xác thực ngoài Git.
+- Viết giải thích nghiên cứu bằng tiếng Việt. Dùng tiếng Anh cho mã nguồn, định danh, chú thích, docstring và thông báo CLI.
+- Dùng Python 3.11 và `.venv` trên Windows. Chạy `python -m unittest discover -s tests -v` với fixture tổng hợp. Dùng Kaggle cho thí nghiệm trên BraTS2020 thật.
+- Không tạo `PROJECT_CONTEXT.md` hoặc tài liệu tương đương chỉ để theo dõi tiến độ.

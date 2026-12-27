@@ -66,13 +66,13 @@ Theo kết quả kiểm tra có trước khi triển khai, cả 1.845 thể tíc
 | `float32` | 136 |
 | `uint16` | 43 |
 
-Các số trên mô tả kiểu lưu trữ trong tệp. Kiểu giá trị trả về khi nạp là `float32` cho MRI và `uint8` cho mặt nạ. Bệnh nhân validation 001 đã được xác nhận có bốn ảnh MRI và không có mặt nạ trong lần kiểm tra trước. Số lượng và hình học của toàn bộ tập validation là các kỳ vọng cần audit trên bản sao Kaggle.
+Các số trên mô tả kiểu lưu trữ trong tệp. Kiểu giá trị trả về khi nạp là `float32` cho MRI và `uint8` cho mặt nạ. Audit metadata trên bản sao Kaggle ghi nhận 369 bệnh nhân training với 1.845 thể tích và 125 bệnh nhân validation với 500 thể tích. Cả hai báo cáo ghi 0 lỗi và 0 cảnh báo. [Báo cáo training](../results/01_dataset_exploration/brats-training-metadata.json) · [Báo cáo validation](../results/01_dataset_exploration/brats-validation-metadata.json)
 
 - **Metadata** kiểm tra số bệnh nhân, tên và khả năng mở tệp, header, hình dạng, khoảng cách, hướng, affine và kiểu lưu trữ số thực hoặc nguyên. Với `.nii`, audit kiểm tra cả độ dài tối thiểu của phần dữ liệu. Dùng chế độ full để kiểm tra việc đọc các voxel trong tệp nén.
 - **Full** đọc từng thể tích theo thứ tự, kiểm tra giá trị không hữu hạn và nhãn ngoài tập cho phép, rồi đếm voxel theo lớp. MRI toàn số 0 hoặc có giá trị hằng và mặt nạ toàn nền được ghi cảnh báo. Phân bố toàn tập cộng các mặt nạ của bệnh nhân qua mọi kiểm tra lỗi, kể cả mặt nạ toàn nền. Tỷ phần dùng tổng số voxel được cộng làm mẫu số. Tập validation không có phân bố nhãn.
 
 Khi danh sách tệp của một bệnh nhân bị thiếu hoặc có tệp trùng, CLI ghi lỗi của bệnh nhân đó và tiếp tục với bệnh nhân kế tiếp. Số lượng thể tích trong báo cáo chỉ tính những tệp đã mở và đọc được metadata.
 
-CLI trả mã `0` khi không có lỗi toàn vẹn, `1` khi phát hiện lỗi toàn vẹn, và `2` khi tham số, cấu hình hay việc ghi báo cáo gặp lỗi. Báo cáo JSON phân biệt lỗi toàn tập, chi tiết theo bệnh nhân và các số liệu tổng hợp. Hai chế độ đã được kiểm thử trên dữ liệu tổng hợp. Kết quả audit chạy trên toàn bộ bản sao Kaggle và đánh giá chất lượng chú giải trên toàn thể tích vẫn còn mở.
+CLI trả mã `0` khi không có lỗi toàn vẹn, `1` khi phát hiện lỗi toàn vẹn, và `2` khi tham số, cấu hình hay việc ghi báo cáo gặp lỗi. Báo cáo JSON phân biệt lỗi toàn tập, chi tiết theo bệnh nhân và các số liệu tổng hợp. Hai chế độ đã được kiểm thử trên dữ liệu tổng hợp. Audit toàn bộ voxel trên bản sao Kaggle và đánh giá chất lượng chú giải trên toàn thể tích vẫn còn mở.
 
 Chạy `python audit_dataset.py --help` từ thư mục gốc để xem các tùy chọn. Các lệnh chạy trên Windows và Kaggle có trong [README](../README.md).
