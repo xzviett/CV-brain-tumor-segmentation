@@ -1,15 +1,21 @@
 """Discover BraTS2020 patients and load their NIfTI volumes."""
 
+import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from math import prod
 from pathlib import Path
+from random import Random
 from zlib import error as ZlibError
 
 import nibabel as nib
 import numpy as np
 from numpy.typing import NDArray
 
-from config import NIFTI_SUFFIXES, DatasetConfig, DatasetError, DatasetSplit
+from config import (
+    BRATS2020, EDA_PATIENTS, NIFTI_SUFFIXES, REGION_LABELS, SPLIT_RATIOS, SPLIT_SEED,
+    DatasetConfig, DatasetError, DatasetSplit,
+)
 
 
 # Patient discovery
@@ -48,13 +54,12 @@ def discover_patient(directory: Path, config: DatasetConfig, *, labeled: bool) -
     for name in config.modalities:
         expected = {f"{patient_id}_{name}{suffix}".lower() for suffix in NIFTI_SUFFIXES}
         matches = [path for path in files if path.name.lower() in expected]
+        for path in matches:
+            files.remove(path)
         if len(matches) == 1:
             modalities[name] = matches[0]
-            files.remove(matches[0])
         elif matches:
             errors.append(f"ambiguous {name} files: {', '.join(path.name for path in matches)}")
-            for path in matches:
-                files.remove(path)
         else:
             errors.append(f"missing {name}: expected {patient_id}_{name}.nii or .nii.gz")
 
@@ -76,8 +81,8 @@ def discover_patient(directory: Path, config: DatasetConfig, *, labeled: bool) -
             found = f", found {files[0].name}" if files else ""
             errors.append(f"missing segmentation: expected {expected_text}{found}")
 
-    for path in [*modalities.values(), *([segmentation] if segmentation else [])]:
-        if not path.is_file():
+    for path in (*modalities.values(), segmentation):
+        if path is not None and not path.is_file():
             errors.append(f"{path.name}: expected a readable file")
     if errors:
         raise DatasetError(f"{directory}: " + "; ".join(errors))
@@ -92,6 +97,34 @@ def discover_patients(root: Path, config: DatasetConfig, split_name: str) -> lis
     if not paths:
         raise DatasetError(f"{directory}: no patient directories starting with {split.patient_prefix}")
     return [discover_patient(path, config, labeled=split.labeled) for path in paths]
+
+
+def split_patients(patient_ids: Iterable[str]) -> dict[str, list[str]]:
+    """Partition labeled IDs after pinning the EDA cases. Testing absorbs rounding."""
+    ids = list(patient_ids)
+    if any(not isinstance(pid, str) or not re.fullmatch(r"BraTS20_Training_[0-9]{3}", pid) for pid in ids):
+        raise DatasetError("Splits require labeled BraTS20_Training patient IDs")
+    unique = set(ids)
+    if len(unique) != len(ids):
+        raise DatasetError("Patient IDs contain duplicates")
+    total_ratio = sum(SPLIT_RATIOS)
+    counts = [len(ids) * ratio // total_ratio for ratio in SPLIT_RATIOS]
+    counts[-1] += len(ids) - sum(counts)
+    required = set(EDA_PATIENTS)
+    if not required <= unique:
+        raise DatasetError("Required EDA training patients are missing")
+    if counts[0] < len(required) or min(counts) < 1:
+        raise DatasetError("The cohort is too small for the split ratios and required training patients")
+
+    remaining = sorted(unique - required)
+    Random(SPLIT_SEED).shuffle(remaining)
+    train_end = counts[0] - len(required)
+    val_end = train_end + counts[1]
+    return {
+        "training": sorted(required | set(remaining[:train_end])),
+        "validation": sorted(remaining[train_end:val_end]),
+        "testing": sorted(remaining[val_end:]),
+    }
 
 
 # NIfTI metadata and voxel loading
@@ -196,12 +229,6 @@ def geometry_errors(
     return errors
 
 
-def load_modality(path: Path) -> tuple[NDArray[np.float32], VolumeMetadata]:
-    """Load one MRI channel with the original spatial metadata."""
-    image, metadata = open_volume(path)
-    return read_voxels(image, path), metadata
-
-
 def load_patient(record: PatientRecord, config: DatasetConfig) -> PatientVolumes:
     """Load MRI as (C, X, Y, Z) and the optional mask as (X, Y, Z)."""
     metadata = {}
@@ -224,3 +251,29 @@ def load_patient(record: PatientRecord, config: DatasetConfig) -> PatientVolumes
         else:
             mri[index] = read_voxels(image, path)
     return PatientVolumes(mri, segmentation, metadata)
+
+
+def segmentation_summary(segmentation, spacing):
+    """Summarize disjoint labels and overlapping regions using spacing in mm."""
+    if segmentation is None:
+        return None
+    counts = {label: int(np.count_nonzero(segmentation == label)) for label in BRATS2020.labels}
+    if sum(counts.values()) != segmentation.size:
+        raise DatasetError("The segmentation contains unknown BraTS labels")
+    volume = segmentation.size
+    tumor = volume - counts[0]
+    cm3_per_voxel = prod(spacing) / 1000
+    regions = {region: sum(counts[label] for label in labels) for region, labels in REGION_LABELS.items()}
+    return {
+        "labels": {
+            str(label): {
+                "voxels": count, "volume_percent": 100 * count / volume if volume else None,
+                "tumor_percent": 100 * count / tumor if label and tumor else None,
+            }
+            for label, count in counts.items()
+        },
+        "regions": {
+            region: {"voxels": count, "cm3": count * cm3_per_voxel}
+            for region, count in regions.items()
+        },
+    }

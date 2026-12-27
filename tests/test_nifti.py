@@ -4,7 +4,7 @@ import nibabel as nib
 import numpy as np
 
 from config import DatasetError
-from dataset import load_modality, load_patient
+from dataset import load_patient, open_volume, read_voxels
 from test_discovery import AFFINE, SHAPE, Fixture, save_volume
 
 
@@ -15,7 +15,9 @@ class NiftiTests(TestCase):
         self.record = self.fixture.records()[0]
 
     def test_single_and_stacked_mri_with_metadata_and_original_labels(self):
-        first, meta = load_modality(self.record.modalities["t1"])
+        path = self.record.modalities["t1"]
+        image, meta = open_volume(path)
+        first = read_voxels(image, path)
         self.assertEqual(first.dtype, np.float32)
         self.assertEqual(meta.storage_dtype, np.dtype("int16"))
         self.assertEqual(meta.spacing, (1, 1, 1))
@@ -58,8 +60,9 @@ class NiftiTests(TestCase):
             with self.subTest(value=value):
                 path = self.record.modalities["t1"]
                 save_volume(path, np.full(SHAPE, value, dtype=np.float64))
+                image, _ = open_volume(path)
                 with self.assertRaisesRegex(DatasetError, "non-finite"):
-                    load_modality(path)
+                    read_voxels(image, path)
 
     def test_loader_rejects_spacing_that_nibabel_would_repair(self):
         path = self.fixture.root / "zero-spacing.nii"
@@ -70,7 +73,7 @@ class NiftiTests(TestCase):
             stream.seek(0)
             stream.write(header.binaryblock)
         with self.assertRaisesRegex(DatasetError, "invalid voxel spacing"):
-            load_modality(path)
+            open_volume(path)
 
     def test_patient_rejects_geometry_mismatch(self):
         translated = AFFINE.copy()

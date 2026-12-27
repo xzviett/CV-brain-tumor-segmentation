@@ -7,6 +7,10 @@ from runpy import run_path
 
 
 NIFTI_SUFFIXES = (".nii", ".nii.gz")
+REGION_LABELS = {"WT": (1, 2, 4), "TC": (1, 4), "ET": (4,)}
+SPLIT_SEED = 42
+SPLIT_RATIOS = (70, 15, 15)  # Training, internal validation, testing.
+EDA_PATIENTS = tuple(f"BraTS20_Training_{number:03d}" for number in (1, 89, 128, 355))
 
 
 class DatasetError(ValueError):

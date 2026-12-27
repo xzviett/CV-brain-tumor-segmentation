@@ -14,7 +14,7 @@ from dataset import load_patient
 from test_discovery import SHAPE, Fixture, save_volume
 from visualization import (
     LABEL_COLORS, extract_slice, intensity_summary, plot_class_distribution, plot_intensity_histograms,
-    plot_modalities, plot_region_volumes, plot_regions, plot_segmentation, region_masks, save_figure,
+    plot_modalities, plot_region_volumes, plot_regions, plot_segmentation, region_masks,
     segmentation_summary, select_slice,
 )
 
@@ -122,7 +122,7 @@ class VisualizationTests(TestCase):
             self.assertEqual(metadata.orientation, "LPS")
             np.testing.assert_array_equal(metadata.affine, affine)
 
-        output = fixture.root.parent / "figures" / f"{folder.name}_axial_overlay.png"
+        output = fixture.root.parent / f"{folder.name}_axial_overlay.png"
         reverse = slice(None, None, -1)
         cases = (
             ("axial", 1, (reverse, reverse, 1), (0, 4, 0, 9), ("L → R", "P → A")),
@@ -149,7 +149,7 @@ class VisualizationTests(TestCase):
                     rgba = overlay.to_rgba(overlay.get_array(), alpha=0.3)
                     np.testing.assert_allclose(rgba[..., 3], np.where(expected == 0, 0, 0.3))
                 if plane == "axial":
-                    save_figure(fig, output)
+                    fig.savefig(output, dpi=300, bbox_inches="tight", facecolor="white")
 
         expected_axial = labels[::-1, ::-1, 1].T
         mask_ax = plot_segmentation(patient, folder.name, selection=1).axes[0]

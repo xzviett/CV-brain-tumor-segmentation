@@ -1,8 +1,6 @@
 """Explore BraTS2020 slices and quantify raw MRI and segmentation volumes."""
 
-from math import prod
 from numbers import Integral
-from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -10,15 +8,14 @@ from matplotlib.colors import BoundaryNorm, ListedColormap
 from matplotlib.patches import Patch
 from nibabel.orientations import apply_orientation, axcodes2ornt
 
-from config import BRATS2020
-from dataset import PatientVolumes
+from config import BRATS2020, REGION_LABELS
+from dataset import PatientVolumes, segmentation_summary
 
 
 PLANES = ("sagittal", "coronal", "axial")
 MODALITY_TITLES = {"t1": "T1", "t1ce": "T1ce", "t2": "T2", "flair": "FLAIR"}
 LABEL_COLORS = {0: "#000000", 1: "#E5484D", 2: "#30A46C", 4: "#EAB308"}
 LABEL_NAMES = {0: "Background", 1: "Necrotic / non-enhancing core", 2: "Edema", 4: "Enhancing tumor"}
-REGION_LABELS = {"WT": (1, 2, 4), "TC": (1, 4), "ET": (4,)}
 REGION_COLORS = {"WT": "#3978B4", "TC": LABEL_COLORS[1], "ET": LABEL_COLORS[4]}
 LABEL_CMAP = ListedColormap(list(LABEL_COLORS.values())).with_extremes(bad=(0, 0, 0, 0))
 LABEL_NORM = BoundaryNorm((-0.5, 0.5, 1.5, 2.5, 4.5), LABEL_CMAP.N)
@@ -80,9 +77,8 @@ def _slice_geometry(patient, plane, selection):
 
 
 def _show_slice(ax, pixels, extent, directions, **kwargs):
-    im = ax.imshow(pixels, origin="lower", extent=extent, aspect="equal", interpolation="nearest", **kwargs)
+    ax.imshow(pixels, origin="lower", extent=extent, aspect="equal", interpolation="nearest", **kwargs)
     ax.set(xticks=[], yticks=[], xlabel=directions[0], ylabel=directions[1])
-    return im
 
 
 def _mask(patient, plane, index, orientation):
@@ -229,32 +225,6 @@ def plot_intensity_histograms(summaries, *, figsize=(13, 6), dpi=110):
     return fig
 
 
-def segmentation_summary(segmentation, spacing):
-    """Summarize disjoint labels and overlapping regions using spacing in mm."""
-    if segmentation is None:
-        return None
-    counts = {label: int(np.count_nonzero(segmentation == label)) for label in LABEL_COLORS}
-    if sum(counts.values()) != segmentation.size:
-        raise ValueError("The segmentation contains unknown BraTS labels")
-    volume = segmentation.size
-    tumor = volume - counts[0]
-    cm3_per_voxel = prod(spacing) / 1000
-    regions = {region: sum(counts[label] for label in labels) for region, labels in REGION_LABELS.items()}
-    return {
-        "labels": {
-            str(label): {
-                "voxels": count, "volume_percent": 100 * count / volume if volume else None,
-                "tumor_percent": 100 * count / tumor if label and tumor else None,
-            }
-            for label, count in counts.items()
-        },
-        "regions": {
-            region: {"voxels": count, "cm3": count * cm3_per_voxel}
-            for region, count in regions.items()
-        },
-    }
-
-
 def plot_class_distribution(summary, patient_id, *, figsize=(9, 4), dpi=110):
     """Show percentages by original label with separate volume and tumor denominators."""
     if summary is None:
@@ -291,9 +261,3 @@ def plot_region_volumes(summaries, *, figsize=(9, 4), dpi=110):
     ax.set_xticks(x, list(labeled), rotation=20, ha="right")
     ax.legend(frameon=False)
     return fig
-
-
-def save_figure(figure, path: Path, *, dpi=300):
-    """Save a report-ready PNG, including the exterior labels and legends."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    figure.savefig(path, format="png", dpi=dpi, bbox_inches="tight", facecolor="white")

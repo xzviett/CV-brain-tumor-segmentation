@@ -17,27 +17,29 @@ Mặt nạ gốc có nhãn 0 cho nền, 1 cho phần lõi hoại tử hoặc u k
 
 ## Quy trình nghiên cứu
 
-**Hiện có** → tìm và đọc dữ liệu NIfTI → audit metadata → trực quan hóa và khảo sát cường độ, nhãn và thể tích u.
+**Hiện có** → tìm và đọc dữ liệu NIfTI → audit metadata → khảo sát cường độ, nhãn và thể tích u → chia tập theo bệnh nhân, cắt foreground 3D và chuẩn hóa cường độ.
 
-**Các bước dự kiến** → tiền xử lý → thiết kế nạp dữ liệu cho mô hình → huấn luyện đường cơ sở → so sánh mô hình → đánh giá cuối.
+**Các bước dự kiến** → thiết kế nạp dữ liệu cho mô hình → huấn luyện đường cơ sở → so sánh mô hình → đánh giá cuối.
 
 | Notebook | Nội dung |
 | --- | --- |
 | [01 · Khảo sát dữ liệu](notebooks/01_dataset_exploration.ipynb) | MRI và mặt nạ, vùng WT/TC/ET, thống kê cường độ, mất cân bằng nhãn và so sánh giữa các ca |
+| [02 · Tiền xử lý dữ liệu](notebooks/02_data_preprocessing.ipynb) | Chia tập, cắt động, Z-score theo chuỗi, kiểm tra phục hồi và thống kê tập training |
 
-Notebook hiện nhúng các hình từ lần khảo sát BraTS2020 trước và các bảng lập từ JSON đã lưu. Kiểm chứng chạy lại phiên bản báo cáo này trên BraTS2020 thật còn chờ Kaggle.
+Notebook 01 đã lưu hình và số liệu từ phiên khảo sát BraTS2020. Notebook 02 sẵn sàng thực thi; kết quả tiền xử lý trên BraTS2020 thật đang chờ chạy trên Kaggle.
 
-Các tên dự kiến tiếp theo là `02_data_preprocessing.ipynb`, `03_data_loading.ipynb`, `04_baseline_training.ipynb`, `05_model_comparison.ipynb` và `06_final_evaluation.ipynb`.
+Các tên dự kiến tiếp theo là `03_data_loading.ipynb`, `04_baseline_training.ipynb`, `05_model_comparison.ipynb` và `06_final_evaluation.ipynb`.
 
 ## Cấu trúc kho
 
 ```text
 .
-├── config.py, dataset.py, audit_dataset.py, visualization.py
+├── config.py, dataset.py, audit_dataset.py, visualization.py, preprocessing.py
 ├── data/
 ├── models/
 ├── docs/dataset.md
 ├── notebooks/01_dataset_exploration.ipynb
+├── notebooks/02_data_preprocessing.ipynb
 ├── results/01_dataset_exploration/
 │   ├── brats-training-metadata.json
 │   ├── brats-validation-metadata.json
@@ -119,3 +121,45 @@ git push origin main
 ```
 
 Giữ hình, bảng và kết quả thực thi cần thiết từ thí nghiệm thật. Rà soát đầu ra trước khi commit để tránh nhật ký cài đặt, thông tin xác thực, mảng ảnh thô hoặc kết quả kiểm thử tổng hợp.
+
+### Chạy notebook tiền xử lý
+
+`split_patients()` chia 369 mã có nhãn theo tỷ lệ 70/15/15 trong `config.py`. Training và validation nội bộ lấy phần nguyên, testing nhận phần còn lại, cho đúng 258/55/56 ca. Bốn ca EDA được giữ trong training. Các mã còn lại được sắp xếp rồi xáo trộn bằng seed 42. Notebook tính lại cùng phép chia khi chạy và chỉ dùng training cho thống kê. Tập validation chính thức gồm 125 ca không nhãn được giữ riêng.
+
+Gắn cùng bộ dữ liệu BraTS2020 và chạy ô sau trong phiên Kaggle CPU sau khi mã đã có trên GitHub.
+
+```bash
+%%bash
+set -e
+cd /kaggle/working/CV-brain-tumor-segmentation
+git pull --ff-only origin main
+python -m pip install -q -r requirements.txt 'nbconvert>=7,<8' ipykernel
+python -m nbconvert --to notebook --execute --inplace \
+  --ExecutePreprocessor.kernel_name=python3 --ExecutePreprocessor.timeout=7200 \
+  notebooks/02_data_preprocessing.ipynb
+```
+
+Kiểm tra trường `complete`, số ca thành công, cảnh báo và các ca lỗi trước khi duyệt kết quả. Notebook lưu hình và bảng vào tệp `.ipynb` và ghi số liệu có cấu trúc vào `results/02_data_preprocessing/preprocessing_statistics.json`.
+
+```bash
+%%bash
+set -e
+cd /kaggle/working/CV-brain-tumor-segmentation
+python - <<'PY'
+import json
+from pathlib import Path
+import nbformat
+
+path = Path("notebooks/02_data_preprocessing.ipynb")
+notebook = nbformat.read(path, as_version=4)
+nbformat.validate(notebook)
+code = [cell for cell in notebook.cells if cell.cell_type == "code"]
+assert all(cell.execution_count is not None for cell in code)
+assert all(output.output_type != "error" for cell in code for output in cell.outputs)
+report = json.loads(Path("results/02_data_preprocessing/preprocessing_statistics.json").read_text())
+print(f"{path.stat().st_size:,} bytes")
+print(report["complete"], report["summary"]["patients_succeeded"], report["summary"]["warning_count"])
+print(report["errors"])
+assert report["complete"] and report["summary"]["exact_ground_truth_round_trips"] == 258
+PY
+```
