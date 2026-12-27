@@ -1,0 +1,971 @@
+{
+  "baseline_margin": 5,
+  "tested_margins": [
+    0,
+    5,
+    8,
+    10,
+    15,
+    20
+  ],
+  "native_coordinates": "zero-based XYZ; crop stop exclusive",
+  "connectivity": "6 face neighbors in 3D; whole tumor versus same label",
+  "patients": [
+    {
+      "patient_id": "BraTS20_Training_091",
+      "original_shape": [
+        240,
+        240,
+        155
+      ],
+      "baseline_box": {
+        "start": [
+          45,
+          41,
+          1
+        ],
+        "stop": [
+          195,
+          220,
+          145
+        ],
+        "shape": [
+          150,
+          179,
+          144
+        ]
+      },
+      "reported_discarded_by_label": {
+        "1": 0,
+        "2": 0,
+        "4": 4
+      },
+      "measured_discarded_by_label": {
+        "1": 0,
+        "2": 0,
+        "4": 4
+      },
+      "matches_reported_counts": true,
+      "preservation_error": "BraTS20_Training_091: MRI-derived crop would discard tumor voxels (by label: {'1': 0, '2': 0, '4': 4})",
+      "discarded_voxels": [
+        {
+          "xyz": [
+            211,
+            184,
+            85
+          ],
+          "label": 4,
+          "raw_mri": {
+            "t1": 0.0,
+            "t1ce": 0.0,
+            "t2": 0.0,
+            "flair": 0.0
+          },
+          "all_mri_zero": true,
+          "outside_distance_xyz": [
+            17,
+            0,
+            0
+          ],
+          "whole_tumor_component": 1,
+          "same_label_component": 1
+        },
+        {
+          "xyz": [
+            211,
+            185,
+            85
+          ],
+          "label": 4,
+          "raw_mri": {
+            "t1": 0.0,
+            "t1ce": 0.0,
+            "t2": 0.0,
+            "flair": 0.0
+          },
+          "all_mri_zero": true,
+          "outside_distance_xyz": [
+            17,
+            0,
+            0
+          ],
+          "whole_tumor_component": 1,
+          "same_label_component": 1
+        },
+        {
+          "xyz": [
+            212,
+            184,
+            85
+          ],
+          "label": 4,
+          "raw_mri": {
+            "t1": 0.0,
+            "t1ce": 0.0,
+            "t2": 0.0,
+            "flair": 0.0
+          },
+          "all_mri_zero": true,
+          "outside_distance_xyz": [
+            18,
+            0,
+            0
+          ],
+          "whole_tumor_component": 1,
+          "same_label_component": 1
+        },
+        {
+          "xyz": [
+            212,
+            185,
+            85
+          ],
+          "label": 4,
+          "raw_mri": {
+            "t1": 0.0,
+            "t1ce": 0.0,
+            "t2": 0.0,
+            "flair": 0.0
+          },
+          "all_mri_zero": true,
+          "outside_distance_xyz": [
+            18,
+            0,
+            0
+          ],
+          "whole_tumor_component": 1,
+          "same_label_component": 1
+        }
+      ],
+      "components": {
+        "whole_tumor": [
+          {
+            "id": 1,
+            "label": null,
+            "total_voxels": 4,
+            "inside_crop_voxels": 0,
+            "outside_crop_voxels": 4,
+            "singleton": false
+          }
+        ],
+        "same_label": [
+          {
+            "id": 1,
+            "label": 4,
+            "total_voxels": 4,
+            "inside_crop_voxels": 0,
+            "outside_crop_voxels": 4,
+            "singleton": false
+          }
+        ]
+      },
+      "minimum_margin": 23,
+      "margin_sensitivity": [
+        {
+          "margin": 0,
+          "crop_shape": [
+            140,
+            169,
+            134
+          ],
+          "retained_voxels": 3170440,
+          "voxel_reduction_percent": 64.48879928315412,
+          "discarded_by_label": {
+            "1": 0,
+            "2": 0,
+            "4": 4
+          },
+          "all_tumor_preserved": false
+        },
+        {
+          "margin": 5,
+          "crop_shape": [
+            150,
+            179,
+            144
+          ],
+          "retained_voxels": 3866400,
+          "voxel_reduction_percent": 56.69354838709677,
+          "discarded_by_label": {
+            "1": 0,
+            "2": 0,
+            "4": 4
+          },
+          "all_tumor_preserved": false
+        },
+        {
+          "margin": 8,
+          "crop_shape": [
+            156,
+            185,
+            148
+          ],
+          "retained_voxels": 4271280,
+          "voxel_reduction_percent": 52.15860215053764,
+          "discarded_by_label": {
+            "1": 0,
+            "2": 0,
+            "4": 4
+          },
+          "all_tumor_preserved": false
+        },
+        {
+          "margin": 10,
+          "crop_shape": [
+            160,
+            189,
+            150
+          ],
+          "retained_voxels": 4536000,
+          "voxel_reduction_percent": 49.193548387096776,
+          "discarded_by_label": {
+            "1": 0,
+            "2": 0,
+            "4": 4
+          },
+          "all_tumor_preserved": false
+        },
+        {
+          "margin": 15,
+          "crop_shape": [
+            170,
+            199,
+            155
+          ],
+          "retained_voxels": 5243650,
+          "voxel_reduction_percent": 41.267361111111114,
+          "discarded_by_label": {
+            "1": 0,
+            "2": 0,
+            "4": 4
+          },
+          "all_tumor_preserved": false
+        },
+        {
+          "margin": 20,
+          "crop_shape": [
+            180,
+            209,
+            155
+          ],
+          "retained_voxels": 5831100,
+          "voxel_reduction_percent": 34.68750000000001,
+          "discarded_by_label": {
+            "1": 0,
+            "2": 0,
+            "4": 4
+          },
+          "all_tumor_preserved": false
+        },
+        {
+          "margin": 23,
+          "crop_shape": [
+            186,
+            215,
+            155
+          ],
+          "retained_voxels": 6198450,
+          "voxel_reduction_percent": 30.57291666666667,
+          "discarded_by_label": {
+            "1": 0,
+            "2": 0,
+            "4": 0
+          },
+          "all_tumor_preserved": true
+        }
+      ],
+      "views": [
+        {
+          "plane": "axial",
+          "native_axis": "Z",
+          "native_slices": [
+            85
+          ],
+          "discarded_per_slice": [
+            4
+          ],
+          "shown_index": 85
+        },
+        {
+          "plane": "coronal",
+          "native_axis": "Y",
+          "native_slices": [
+            184,
+            185
+          ],
+          "discarded_per_slice": [
+            2,
+            2
+          ],
+          "shown_index": 184
+        },
+        {
+          "plane": "sagittal",
+          "native_axis": "X",
+          "native_slices": [
+            211,
+            212
+          ],
+          "discarded_per_slice": [
+            2,
+            2
+          ],
+          "shown_index": 211
+        }
+      ],
+      "display_intensity_ranges": {
+        "t1": [
+          102.0,
+          485.0
+        ],
+        "t1ce": [
+          135.0,
+          894.0
+        ],
+        "t2": [
+          178.0,
+          1352.0
+        ],
+        "flair": [
+          41.0,
+          457.0
+        ]
+      }
+    },
+    {
+      "patient_id": "BraTS20_Training_344",
+      "original_shape": [
+        240,
+        240,
+        155
+      ],
+      "baseline_box": {
+        "start": [
+          50,
+          44,
+          3
+        ],
+        "stop": [
+          188,
+          221,
+          143
+        ],
+        "shape": [
+          138,
+          177,
+          140
+        ]
+      },
+      "reported_discarded_by_label": {
+        "1": 18,
+        "2": 0,
+        "4": 0
+      },
+      "measured_discarded_by_label": {
+        "1": 18,
+        "2": 0,
+        "4": 0
+      },
+      "matches_reported_counts": true,
+      "preservation_error": "BraTS20_Training_344: MRI-derived crop would discard tumor voxels (by label: {'1': 18, '2': 0, '4': 0})",
+      "discarded_voxels": [
+        {
+          "xyz": [
+            238,
+            104,
+            56
+          ],
+          "label": 1,
+          "raw_mri": {
+            "t1": 0.0,
+            "t1ce": 0.0,
+            "t2": 0.0,
+            "flair": 0.0
+          },
+          "all_mri_zero": true,
+          "outside_distance_xyz": [
+            51,
+            0,
+            0
+          ],
+          "whole_tumor_component": 1,
+          "same_label_component": 1
+        },
+        {
+          "xyz": [
+            238,
+            104,
+            57
+          ],
+          "label": 1,
+          "raw_mri": {
+            "t1": 0.0,
+            "t1ce": 0.0,
+            "t2": 0.0,
+            "flair": 0.0
+          },
+          "all_mri_zero": true,
+          "outside_distance_xyz": [
+            51,
+            0,
+            0
+          ],
+          "whole_tumor_component": 1,
+          "same_label_component": 1
+        },
+        {
+          "xyz": [
+            238,
+            104,
+            58
+          ],
+          "label": 1,
+          "raw_mri": {
+            "t1": 0.0,
+            "t1ce": 0.0,
+            "t2": 0.0,
+            "flair": 0.0
+          },
+          "all_mri_zero": true,
+          "outside_distance_xyz": [
+            51,
+            0,
+            0
+          ],
+          "whole_tumor_component": 1,
+          "same_label_component": 1
+        },
+        {
+          "xyz": [
+            238,
+            105,
+            56
+          ],
+          "label": 1,
+          "raw_mri": {
+            "t1": 0.0,
+            "t1ce": 0.0,
+            "t2": 0.0,
+            "flair": 0.0
+          },
+          "all_mri_zero": true,
+          "outside_distance_xyz": [
+            51,
+            0,
+            0
+          ],
+          "whole_tumor_component": 1,
+          "same_label_component": 1
+        },
+        {
+          "xyz": [
+            238,
+            105,
+            57
+          ],
+          "label": 1,
+          "raw_mri": {
+            "t1": 0.0,
+            "t1ce": 0.0,
+            "t2": 0.0,
+            "flair": 0.0
+          },
+          "all_mri_zero": true,
+          "outside_distance_xyz": [
+            51,
+            0,
+            0
+          ],
+          "whole_tumor_component": 1,
+          "same_label_component": 1
+        },
+        {
+          "xyz": [
+            238,
+            105,
+            58
+          ],
+          "label": 1,
+          "raw_mri": {
+            "t1": 0.0,
+            "t1ce": 0.0,
+            "t2": 0.0,
+            "flair": 0.0
+          },
+          "all_mri_zero": true,
+          "outside_distance_xyz": [
+            51,
+            0,
+            0
+          ],
+          "whole_tumor_component": 1,
+          "same_label_component": 1
+        },
+        {
+          "xyz": [
+            238,
+            106,
+            56
+          ],
+          "label": 1,
+          "raw_mri": {
+            "t1": 0.0,
+            "t1ce": 0.0,
+            "t2": 0.0,
+            "flair": 0.0
+          },
+          "all_mri_zero": true,
+          "outside_distance_xyz": [
+            51,
+            0,
+            0
+          ],
+          "whole_tumor_component": 1,
+          "same_label_component": 1
+        },
+        {
+          "xyz": [
+            238,
+            106,
+            57
+          ],
+          "label": 1,
+          "raw_mri": {
+            "t1": 0.0,
+            "t1ce": 0.0,
+            "t2": 0.0,
+            "flair": 0.0
+          },
+          "all_mri_zero": true,
+          "outside_distance_xyz": [
+            51,
+            0,
+            0
+          ],
+          "whole_tumor_component": 1,
+          "same_label_component": 1
+        },
+        {
+          "xyz": [
+            238,
+            106,
+            58
+          ],
+          "label": 1,
+          "raw_mri": {
+            "t1": 0.0,
+            "t1ce": 0.0,
+            "t2": 0.0,
+            "flair": 0.0
+          },
+          "all_mri_zero": true,
+          "outside_distance_xyz": [
+            51,
+            0,
+            0
+          ],
+          "whole_tumor_component": 1,
+          "same_label_component": 1
+        },
+        {
+          "xyz": [
+            239,
+            104,
+            56
+          ],
+          "label": 1,
+          "raw_mri": {
+            "t1": 0.0,
+            "t1ce": 0.0,
+            "t2": 0.0,
+            "flair": 0.0
+          },
+          "all_mri_zero": true,
+          "outside_distance_xyz": [
+            52,
+            0,
+            0
+          ],
+          "whole_tumor_component": 1,
+          "same_label_component": 1
+        },
+        {
+          "xyz": [
+            239,
+            104,
+            57
+          ],
+          "label": 1,
+          "raw_mri": {
+            "t1": 0.0,
+            "t1ce": 0.0,
+            "t2": 0.0,
+            "flair": 0.0
+          },
+          "all_mri_zero": true,
+          "outside_distance_xyz": [
+            52,
+            0,
+            0
+          ],
+          "whole_tumor_component": 1,
+          "same_label_component": 1
+        },
+        {
+          "xyz": [
+            239,
+            104,
+            58
+          ],
+          "label": 1,
+          "raw_mri": {
+            "t1": 0.0,
+            "t1ce": 0.0,
+            "t2": 0.0,
+            "flair": 0.0
+          },
+          "all_mri_zero": true,
+          "outside_distance_xyz": [
+            52,
+            0,
+            0
+          ],
+          "whole_tumor_component": 1,
+          "same_label_component": 1
+        },
+        {
+          "xyz": [
+            239,
+            105,
+            56
+          ],
+          "label": 1,
+          "raw_mri": {
+            "t1": 0.0,
+            "t1ce": 0.0,
+            "t2": 0.0,
+            "flair": 0.0
+          },
+          "all_mri_zero": true,
+          "outside_distance_xyz": [
+            52,
+            0,
+            0
+          ],
+          "whole_tumor_component": 1,
+          "same_label_component": 1
+        },
+        {
+          "xyz": [
+            239,
+            105,
+            57
+          ],
+          "label": 1,
+          "raw_mri": {
+            "t1": 0.0,
+            "t1ce": 0.0,
+            "t2": 0.0,
+            "flair": 0.0
+          },
+          "all_mri_zero": true,
+          "outside_distance_xyz": [
+            52,
+            0,
+            0
+          ],
+          "whole_tumor_component": 1,
+          "same_label_component": 1
+        },
+        {
+          "xyz": [
+            239,
+            105,
+            58
+          ],
+          "label": 1,
+          "raw_mri": {
+            "t1": 0.0,
+            "t1ce": 0.0,
+            "t2": 0.0,
+            "flair": 0.0
+          },
+          "all_mri_zero": true,
+          "outside_distance_xyz": [
+            52,
+            0,
+            0
+          ],
+          "whole_tumor_component": 1,
+          "same_label_component": 1
+        },
+        {
+          "xyz": [
+            239,
+            106,
+            56
+          ],
+          "label": 1,
+          "raw_mri": {
+            "t1": 0.0,
+            "t1ce": 0.0,
+            "t2": 0.0,
+            "flair": 0.0
+          },
+          "all_mri_zero": true,
+          "outside_distance_xyz": [
+            52,
+            0,
+            0
+          ],
+          "whole_tumor_component": 1,
+          "same_label_component": 1
+        },
+        {
+          "xyz": [
+            239,
+            106,
+            57
+          ],
+          "label": 1,
+          "raw_mri": {
+            "t1": 0.0,
+            "t1ce": 0.0,
+            "t2": 0.0,
+            "flair": 0.0
+          },
+          "all_mri_zero": true,
+          "outside_distance_xyz": [
+            52,
+            0,
+            0
+          ],
+          "whole_tumor_component": 1,
+          "same_label_component": 1
+        },
+        {
+          "xyz": [
+            239,
+            106,
+            58
+          ],
+          "label": 1,
+          "raw_mri": {
+            "t1": 0.0,
+            "t1ce": 0.0,
+            "t2": 0.0,
+            "flair": 0.0
+          },
+          "all_mri_zero": true,
+          "outside_distance_xyz": [
+            52,
+            0,
+            0
+          ],
+          "whole_tumor_component": 1,
+          "same_label_component": 1
+        }
+      ],
+      "components": {
+        "whole_tumor": [
+          {
+            "id": 1,
+            "label": null,
+            "total_voxels": 18,
+            "inside_crop_voxels": 0,
+            "outside_crop_voxels": 18,
+            "singleton": false
+          }
+        ],
+        "same_label": [
+          {
+            "id": 1,
+            "label": 1,
+            "total_voxels": 18,
+            "inside_crop_voxels": 0,
+            "outside_crop_voxels": 18,
+            "singleton": false
+          }
+        ]
+      },
+      "minimum_margin": 57,
+      "margin_sensitivity": [
+        {
+          "margin": 0,
+          "crop_shape": [
+            128,
+            167,
+            130
+          ],
+          "retained_voxels": 2778880,
+          "voxel_reduction_percent": 68.87455197132617,
+          "discarded_by_label": {
+            "1": 18,
+            "2": 0,
+            "4": 0
+          },
+          "all_tumor_preserved": false
+        },
+        {
+          "margin": 5,
+          "crop_shape": [
+            138,
+            177,
+            140
+          ],
+          "retained_voxels": 3419640,
+          "voxel_reduction_percent": 61.69758064516129,
+          "discarded_by_label": {
+            "1": 18,
+            "2": 0,
+            "4": 0
+          },
+          "all_tumor_preserved": false
+        },
+        {
+          "margin": 8,
+          "crop_shape": [
+            144,
+            183,
+            146
+          ],
+          "retained_voxels": 3847392,
+          "voxel_reduction_percent": 56.90645161290322,
+          "discarded_by_label": {
+            "1": 18,
+            "2": 0,
+            "4": 0
+          },
+          "all_tumor_preserved": false
+        },
+        {
+          "margin": 10,
+          "crop_shape": [
+            148,
+            187,
+            148
+          ],
+          "retained_voxels": 4096048,
+          "voxel_reduction_percent": 54.12132616487455,
+          "discarded_by_label": {
+            "1": 18,
+            "2": 0,
+            "4": 0
+          },
+          "all_tumor_preserved": false
+        },
+        {
+          "margin": 15,
+          "crop_shape": [
+            158,
+            197,
+            153
+          ],
+          "retained_voxels": 4762278,
+          "voxel_reduction_percent": 46.659072580645166,
+          "discarded_by_label": {
+            "1": 18,
+            "2": 0,
+            "4": 0
+          },
+          "all_tumor_preserved": false
+        },
+        {
+          "margin": 20,
+          "crop_shape": [
+            168,
+            207,
+            155
+          ],
+          "retained_voxels": 5390280,
+          "voxel_reduction_percent": 39.625,
+          "discarded_by_label": {
+            "1": 18,
+            "2": 0,
+            "4": 0
+          },
+          "all_tumor_preserved": false
+        },
+        {
+          "margin": 57,
+          "crop_shape": [
+            240,
+            240,
+            155
+          ],
+          "retained_voxels": 8928000,
+          "voxel_reduction_percent": 0.0,
+          "discarded_by_label": {
+            "1": 0,
+            "2": 0,
+            "4": 0
+          },
+          "all_tumor_preserved": true
+        }
+      ],
+      "views": [
+        {
+          "plane": "axial",
+          "native_axis": "Z",
+          "native_slices": [
+            56,
+            57,
+            58
+          ],
+          "discarded_per_slice": [
+            6,
+            6,
+            6
+          ],
+          "shown_index": 56
+        },
+        {
+          "plane": "coronal",
+          "native_axis": "Y",
+          "native_slices": [
+            104,
+            105,
+            106
+          ],
+          "discarded_per_slice": [
+            6,
+            6,
+            6
+          ],
+          "shown_index": 104
+        },
+        {
+          "plane": "sagittal",
+          "native_axis": "X",
+          "native_slices": [
+            238,
+            239
+          ],
+          "discarded_per_slice": [
+            9,
+            9
+          ],
+          "shown_index": 238
+        }
+      ],
+      "display_intensity_ranges": {
+        "t1": [
+          730.0,
+          2627.0
+        ],
+        "t1ce": [
+          850.0,
+          2778.0
+        ],
+        "t2": [
+          526.0,
+          3086.0
+        ],
+        "flair": [
+          200.0,
+          1206.0
+        ]
+      }
+    }
+  ]
+}
