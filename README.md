@@ -25,8 +25,9 @@ Mặt nạ gốc có nhãn 0 cho nền, 1 cho phần lõi hoại tử hoặc u k
 | --- | --- |
 | [01 · Khảo sát dữ liệu](notebooks/01_dataset_exploration.ipynb) | MRI và mặt nạ, vùng WT/TC/ET, thống kê cường độ, mất cân bằng nhãn và so sánh giữa các ca |
 | [02 · Tiền xử lý dữ liệu](notebooks/02_data_preprocessing.ipynb) | Chia tập, cắt động, Z-score theo chuỗi, kiểm tra phục hồi và thống kê tập training |
+| [02a · Phân tích lỗi cắt MRI](notebooks/02a_preprocessing_failure_analysis.ipynb) | Tọa độ voxel u ngoài hộp cắt, lớp phủ ba mặt phẳng, liên thông và độ nhạy theo lề ở ca training 091 và 344 |
 
-Notebook 01 đã lưu hình và số liệu từ phiên khảo sát BraTS2020. Notebook 02 sẵn sàng thực thi; kết quả tiền xử lý trên BraTS2020 thật đang chờ chạy trên Kaggle.
+Notebook 01 đã lưu hình và số liệu từ phiên khảo sát BraTS2020. Notebook 02 đã chạy trên Kaggle và xử lý thành công 256/258 ca training. Ca 091 và 344 bị chặn bởi kiểm tra bảo toàn voxel u. Mở notebook 02a trực tiếp trong giao diện Kaggle và chạy lần lượt các ô sau khi gắn dữ liệu. [Báo cáo tiền xử lý](results/02_data_preprocessing/preprocessing_statistics.json)
 
 Các tên dự kiến tiếp theo là `03_data_loading.ipynb`, `04_baseline_training.ipynb`, `05_model_comparison.ipynb` và `06_final_evaluation.ipynb`.
 
@@ -40,6 +41,7 @@ Các tên dự kiến tiếp theo là `03_data_loading.ipynb`, `04_baseline_trai
 ├── docs/dataset.md
 ├── notebooks/01_dataset_exploration.ipynb
 ├── notebooks/02_data_preprocessing.ipynb
+├── notebooks/02a_preprocessing_failure_analysis.ipynb
 ├── results/01_dataset_exploration/
 │   ├── brats-training-metadata.json
 │   ├── brats-validation-metadata.json
