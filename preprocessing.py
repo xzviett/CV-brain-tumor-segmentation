@@ -16,6 +16,12 @@ from dataset import PatientVolumes, segmentation_summary
 DEFAULT_MARGIN = 5
 MIN_STD = 1e-6
 
+# Zero-based native XYZ slices (stop exclusive), original label, expected count.
+APPROVED_LABEL_CORRECTIONS = {
+    "BraTS20_Training_091": ((slice(211, 213), slice(184, 186), slice(85, 86)), 4, 4),
+    "BraTS20_Training_344": ((slice(238, 240), slice(104, 107), slice(56, 59)), 1, 18),
+}
+
 
 @dataclass(frozen=True)
 class CropBox:
@@ -51,6 +57,7 @@ class PreprocessedPatient:
     volumes: PatientVolumes
     crop: CropBox
     statistics: dict
+    corrected_segmentation: np.ndarray | None = None
 
 
 def foreground_crop(mri, *, margin=DEFAULT_MARGIN):
@@ -151,18 +158,51 @@ def _mask_statistics(mask, metadata):
     return summary
 
 
-def preprocess_patient(patient_id, patient: PatientVolumes, *, margin=DEFAULT_MARGIN, min_std=MIN_STD):
-    """Crop and normalize one loaded patient, retaining geometry and JSON-ready statistics."""
+def preprocess_patient(patient_id, patient: PatientVolumes, *, margin=DEFAULT_MARGIN, min_std=MIN_STD, split=None):
+    """Crop and normalize one patient; apply approved corrections only for explicit training calls."""
     started = perf_counter()
+    if patient.patient_id is not None and patient.patient_id != patient_id:
+        raise DatasetError(f"{patient_id}: loaded patient identity is {patient.patient_id}")
     crop = foreground_crop(patient.mri, margin=margin)
     metadata = _crop_metadata(patient, crop)
     mask = patient.segmentation
-    cropped_mask = before = after = None
+    cropped_mask = corrected_mask = original_mask_stats = before = after = None
+    corrections = dict.fromkeys(("1", "2", "4"), 0)
+    lost = corrections.copy()
     warnings = []
+    reference = patient.metadata["t1"]
+    if mask is not None and (mask.shape != crop.original_shape or mask.dtype != np.uint8):
+        raise DatasetError("Expected uint8 segmentation with the original MRI spatial shape")
+    if split == "training" and patient_id in APPROVED_LABEL_CORRECTIONS:
+        prefix = f"{patient_id}: approved label correction"
+        if patient.patient_id != patient_id:
+            raise DatasetError(f"{prefix} requires verified loaded patient identity")
+        if (mask is None or crop.original_shape != BRATS2020.shape
+                or reference.orientation != BRATS2020.orientation
+                or not np.allclose(reference.spacing, BRATS2020.spacing, rtol=0, atol=1e-5)):
+            raise DatasetError(f"{prefix} requires a mask on the original BraTS2020 geometry")
+        if margin != 5:
+            raise DatasetError(f"{prefix} requires crop margin 5")
+        region, label, count = APPROVED_LABEL_CORRECTIONS[patient_id]
+        original_region = mask[region]
+        if original_region.size != count or not np.all(original_region == label):
+            raise DatasetError(f"{prefix} requires {count} voxels of original label {label} at the approved coordinates")
+        if np.any(patient.mri[(slice(None), *region)] != 0):
+            raise DatasetError(f"{prefix} requires zero intensity across all four raw MRI modalities")
+        if all(max(axis.start, start) < min(axis.stop, stop)
+               for axis, start, stop in zip(region, crop.start, crop.stop)):
+            raise DatasetError(f"{prefix} requires all approved coordinates outside the MRI-derived crop")
+        corrected_mask = mask.copy()
+        corrected_mask[region] = 0
+        corrections[str(label)] = count
+
     if mask is not None:
-        if mask.shape != crop.original_shape or mask.dtype != np.uint8:
-            raise DatasetError("Expected uint8 segmentation with the original MRI spatial shape")
-        before = _mask_statistics(mask, patient.metadata["segmentation"])
+        native_metadata = patient.metadata["segmentation"]
+        original_mask_stats = _mask_statistics(mask, native_metadata)
+        before = original_mask_stats
+        if corrected_mask is not None:
+            mask = corrected_mask
+            before = _mask_statistics(mask, native_metadata)
         cropped_mask = mask[crop.slices].copy()
         after = _mask_statistics(cropped_mask, metadata["segmentation"])
         lost = {label: counts["voxels"] - after["labels"][label]["voxels"]
@@ -185,7 +225,6 @@ def preprocess_patient(patient_id, patient: PatientVolumes, *, margin=DEFAULT_MA
             warnings.append(f"{name}: near-zero foreground standard deviation; mapped foreground to zero")
 
     original, cropped = prod(crop.original_shape), prod(crop.shape)
-    reference = patient.metadata["t1"]
     statistics = {
         "patient_id": patient_id,
         "original_shape": crop.original_shape, "cropped_shape": crop.shape,
@@ -197,11 +236,14 @@ def preprocess_patient(patient_id, patient: PatientVolumes, *, margin=DEFAULT_MA
         "original_voxels": original, "cropped_voxels": cropped,
         "voxel_reduction_percent": 100 * (original - cropped) / original,
         "original_mri_bytes": int(patient.mri.nbytes), "cropped_mri_bytes": int(mri.nbytes),
-        "segmentation_before": before, "segmentation_after": after,
+        "segmentation_original": original_mask_stats, "segmentation_before": before, "segmentation_after": after,
+        "corrected_voxels_by_label": corrections, "crop_discarded_by_label": lost,
         "normalization": normalization, "warnings": warnings,
         "preprocessing_seconds": perf_counter() - started,
     }
-    return PreprocessedPatient(PatientVolumes(mri, cropped_mask, metadata), crop, statistics)
+    return PreprocessedPatient(
+        PatientVolumes(mri, cropped_mask, metadata, patient_id=patient.patient_id), crop, statistics, corrected_mask,
+    )
 
 
 def restore_segmentation(prediction, crop: CropBox):
@@ -250,7 +292,13 @@ def summarize_training(patients, errors=()):
                 } for stage in ("before", "after")
             },
         }
-    for stage in ("segmentation_before", "segmentation_after"):
+    summary["cleaned_patient_ids"] = sorted(
+        row["patient_id"] for row in patients if any(row["corrected_voxels_by_label"].values())
+    )
+    for key in ("corrected_voxels_by_label", "crop_discarded_by_label"):
+        summary[key] = {str(label): sum(row[key][str(label)] for row in patients)
+                        for label in REGION_LABELS["WT"]}
+    for stage in ("segmentation_original", "segmentation_before", "segmentation_after"):
         masks = [row[stage] for row in patients if row[stage] is not None]
         counts = {str(label): sum(mask["labels"][str(label)]["voxels"] for mask in masks)
                   for label in BRATS2020.labels}

@@ -27,7 +27,7 @@ Mặt nạ gốc có nhãn 0 cho nền, 1 cho phần lõi hoại tử hoặc u k
 | [02 · Tiền xử lý dữ liệu](notebooks/02_data_preprocessing.ipynb) | Chia tập, cắt động, Z-score theo chuỗi, kiểm tra phục hồi và thống kê tập training |
 | [02a · Phân tích lỗi cắt MRI](notebooks/02a_preprocessing_failure_analysis.ipynb) | Tọa độ voxel u ngoài hộp cắt, lớp phủ ba mặt phẳng, liên thông và độ nhạy theo lề ở ca training 091 và 344 |
 
-Notebook 01 đã lưu hình và số liệu từ phiên khảo sát BraTS2020. Notebook 02 đã chạy trên Kaggle và xử lý thành công 256/258 ca training. Ca 091 và 344 bị chặn bởi kiểm tra bảo toàn voxel u. Mở notebook 02a trực tiếp trong giao diện Kaggle và chạy lần lượt các ô sau khi gắn dữ liệu. [Báo cáo tiền xử lý](results/02_data_preprocessing/preprocessing_statistics.json)
+Notebook 01 lưu hình và số liệu từ phiên khảo sát BraTS2020. Lần chạy notebook 02 trước khi sửa nhãn xử lý thành công 256/258 ca training. Ca 091 và 344 bị chặn bởi kiểm tra bảo toàn voxel u. Phiên bản notebook 02 có sửa nhãn đang chờ chạy lại trên Kaggle. [Báo cáo lần chạy trước khi sửa nhãn tại commit 07b1f36](https://github.com/xzviett/CV-brain-tumor-segmentation/blob/07b1f36/results/02_data_preprocessing/preprocessing_statistics.json) · [Chẩn đoán hai ca](notebooks/02a_preprocessing_failure_analysis.ipynb)
 
 Các tên dự kiến tiếp theo là `03_data_loading.ipynb`, `04_baseline_training.ipynb`, `05_model_comparison.ipynb` và `06_final_evaluation.ipynb`.
 
@@ -128,40 +128,6 @@ Giữ hình, bảng và kết quả thực thi cần thiết từ thí nghiệm 
 
 `split_patients()` chia 369 mã có nhãn theo tỷ lệ 70/15/15 trong `config.py`. Training và validation nội bộ lấy phần nguyên, testing nhận phần còn lại, cho đúng 258/55/56 ca. Bốn ca EDA được giữ trong training. Các mã còn lại được sắp xếp rồi xáo trộn bằng seed 42. Notebook tính lại cùng phép chia khi chạy và chỉ dùng training cho thống kê. Tập validation chính thức gồm 125 ca không nhãn được giữ riêng.
 
-Gắn cùng bộ dữ liệu BraTS2020 và chạy ô sau trong phiên Kaggle CPU sau khi mã đã có trên GitHub.
+Trong Kaggle CPU, nhập phiên bản mới nhất của notebook 02, gắn dữ liệu BraTS2020 và chạy các ô theo thứ tự trong giao diện. Ô đầu tìm bản sao kho mã hiện có hoặc tải kho công khai. Nếu đã có bản sao, đồng bộ mã có chính sách sửa nhãn trước khi chạy. Bật Internet nếu cần tải kho hoặc cài gói.
 
-```bash
-%%bash
-set -e
-cd /kaggle/working/CV-brain-tumor-segmentation
-git pull --ff-only origin main
-python -m pip install -q -r requirements.txt 'nbconvert>=7,<8' ipykernel
-python -m nbconvert --to notebook --execute --inplace \
-  --ExecutePreprocessor.kernel_name=python3 --ExecutePreprocessor.timeout=7200 \
-  notebooks/02_data_preprocessing.ipynb
-```
-
-Kiểm tra trường `complete`, số ca thành công, cảnh báo và các ca lỗi trước khi duyệt kết quả. Notebook lưu hình và bảng vào tệp `.ipynb` và ghi số liệu có cấu trúc vào `results/02_data_preprocessing/preprocessing_statistics.json`.
-
-```bash
-%%bash
-set -e
-cd /kaggle/working/CV-brain-tumor-segmentation
-python - <<'PY'
-import json
-from pathlib import Path
-import nbformat
-
-path = Path("notebooks/02_data_preprocessing.ipynb")
-notebook = nbformat.read(path, as_version=4)
-nbformat.validate(notebook)
-code = [cell for cell in notebook.cells if cell.cell_type == "code"]
-assert all(cell.execution_count is not None for cell in code)
-assert all(output.output_type != "error" for cell in code for output in cell.outputs)
-report = json.loads(Path("results/02_data_preprocessing/preprocessing_statistics.json").read_text())
-print(f"{path.stat().st_size:,} bytes")
-print(report["complete"], report["summary"]["patients_succeeded"], report["summary"]["warning_count"])
-print(report["errors"])
-assert report["complete"] and report["summary"]["exact_ground_truth_round_trips"] == 258
-PY
-```
+Kiểm tra số ca thành công, cảnh báo, hai ca sửa nhãn, tổng 22 voxel sửa có chủ đích, số voxel u mất do cắt và số mặt nạ phục hồi chính xác. Trường `complete` trong báo cáo tổng hợp các kiểm tra hoàn tất. Lưu phiên bản notebook có hình và bảng, đồng thời tải báo cáo `results/02_data_preprocessing/preprocessing_statistics.json` của cùng phiên chạy.

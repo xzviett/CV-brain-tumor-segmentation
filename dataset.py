@@ -143,6 +143,7 @@ class PatientVolumes:
     mri: NDArray[np.float32]
     segmentation: NDArray[np.uint8] | None
     metadata: dict[str, VolumeMetadata]
+    patient_id: str | None = None
 
 
 def open_volume(path: Path) -> tuple[nib.Nifti1Image, VolumeMetadata]:
@@ -250,7 +251,7 @@ def load_patient(record: PatientRecord, config: DatasetConfig) -> PatientVolumes
             segmentation = read_voxels(image, path, labels=config.labels)
         else:
             mri[index] = read_voxels(image, path)
-    return PatientVolumes(mri, segmentation, metadata)
+    return PatientVolumes(mri, segmentation, metadata, patient_id=record.patient_id)
 
 
 def segmentation_summary(segmentation, spacing):
