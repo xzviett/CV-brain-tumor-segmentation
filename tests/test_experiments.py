@@ -133,7 +133,7 @@ class ExperimentTests(TestCase):
                     "peak_gpu_allocated_bytes": 4} for ep in range(1, 21)]
         historical = {"settings": BASELINE.copy(), "history": history, "best_epoch": 1, "cache_manifests": {}}
         state = {"history": history, "epoch": 20, "cache_manifests": {}, "parameters": 16,
-                 "best_validation_mean_dice": 0.5, "source_revision": "a" * 64, "environment": {}}
+                 "best_validation_mean_dice": 0.5, "source_revision": "a" * 64, "environment": {}, "model": {}}
         with TemporaryDirectory() as scratch:
             work = Path(scratch)
             def artifact(work, inputs, mid, hashes, **kwargs):
@@ -151,16 +151,20 @@ class ExperimentTests(TestCase):
                     self.assertEqual(resume["epoch"], 1)
                 return {"model_id": model_id, "history": history[:1], "status": "completed",
                         "completed_epochs": 20}
+            def fake_preflight(mid, settings, manifests, device, row):
+                row.update(epoch_estimate_seconds=1, parameter_layout=[])
             with (patch("experiments.require_kaggle"), patch("experiments.torch.cuda.is_available", return_value=True),
                   patch("experiments.cache_hashes", return_value={}), patch("experiments.artifact_directory", side_effect=artifact),
                   patch("experiments.train", side_effect=fake_train) as train,
+                  patch("experiments.gpu_preflight", side_effect=fake_preflight) as preflight,
                   patch("experiments._restore_pair") as restore, patch("experiments._cleanup") as cleanup,
                   redirect_stdout(StringIO())):
                 result = run_experiments(work, work, {}, {}, historical, revision="a" * 64, environment={}, device="cuda")
             self.assertEqual([r["status"] for r in result],
                              ["completed", "completed", "failed", "completed", "completed", "completed", "completed"])
             self.assertEqual(len(train.call_args_list), 5)
-            self.assertEqual(cleanup.call_count, 7)
+            self.assertEqual(preflight.call_count, 5)
+            self.assertEqual(cleanup.call_count, 13)
             self.assertEqual(restore.call_count, 2)
             report = work / "results/04_baseline_training"
             self.assertEqual(json.loads((report / "deeplabv3plus2d/training.json").read_text())["status"], "failed")

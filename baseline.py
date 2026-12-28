@@ -2,8 +2,8 @@
 
 import csv
 import json
+from math import ceil
 from pathlib import Path
-import random
 import shutil
 from time import perf_counter
 
@@ -13,6 +13,7 @@ import torch
 from torch.nn import functional as F
 
 from config import BRATS2020, REGION_LABELS, DatasetError
+from checkpoints import SCHEMA, commit_generation, compatibility, parameter_layout
 from dataloader import AxialSlices, VolumePatches, patch_loader, require_kaggle, sha256, training_loader
 from models.segmentation import MODELS, build_model, padded_shape
 from preprocessing import CropBox, restore_segmentation
@@ -22,6 +23,37 @@ BASELINE = {
     "epochs": 20, "batch_size": 8, "workers": 4, "shape": (176, 208),
     "learning_rate": 1e-4, "seed": 42,
 }
+
+
+class BudgetStop(Exception):
+    pass
+
+
+def optimizer_for(model, settings):
+    return torch.optim.Adam(model.parameters(), lr=settings["learning_rate"],
+                            betas=tuple(settings["betas"]), weight_decay=settings["weight_decay"])
+
+
+def epoch_seed(settings, epoch):
+    return settings["seed"] + epoch - 1
+
+
+def configure_epoch(loader, order, settings, epoch):
+    torch.manual_seed(epoch_seed(settings, epoch))
+    if settings["samples_per_epoch"] is not None:
+        samples = settings["samples_per_epoch"]
+        order[:] = range((epoch - 1) * samples, epoch * samples)
+    else:
+        loader.sampler.generator = torch.Generator().manual_seed(epoch_seed(settings, epoch))
+
+
+def sliding_logits(model, images, patch, device, sliding=None):
+    if sliding is None:
+        from monai.inferers import sliding_window_inference
+
+        sliding = sliding_window_inference
+    return sliding(images, roi_size=patch, sw_batch_size=1, predictor=model,
+                   overlap=0.5, mode="gaussian", sw_device=device, device="cpu")
 
 
 def segmentation_loss(logits, targets):
@@ -39,10 +71,6 @@ def predict_patient(model, directory, patient_id, metadata, *, device, batch_siz
                     spec=None, sliding=None):
     """Predict every cached axial slice and restore the raw labels on the native grid."""
     require_kaggle()
-    if spec and spec["dim"] == 3 and sliding is None:
-        from monai.inferers import sliding_window_inference
-
-        sliding = sliding_window_inference
     volume = np.load(directory / f"{patient_id}_mri.npy", mmap_mode="r", allow_pickle=False)
     z, _, x, y = volume.shape
     raw_labels = np.asarray(BRATS2020.labels, dtype=np.uint8)
@@ -50,8 +78,7 @@ def predict_patient(model, directory, patient_id, metadata, *, device, batch_siz
     if spec and spec["dim"] == 3:
         images = torch.from_numpy(np.moveaxis(volume, 1, 0).copy(order="C"))[None]
         del volume
-        logits = sliding(images, roi_size=spec["patch"], sw_batch_size=1, predictor=model,
-                         overlap=0.5, mode="gaussian", sw_device=device, device="cpu")
+        logits = sliding_logits(model, images, spec["patch"], device, sliding)
         prediction = raw_labels[logits.argmax(dim=1)[0].numpy()]
         return restore_segmentation(np.moveaxis(prediction, 0, -1), crop)
     h, w = padded_shape((x, y), spec["multiple"] if spec else 16, shape)
@@ -87,7 +114,8 @@ def patient_metrics(prediction, reference, spacing, *, hd95):
     return scores
 
 
-def evaluate(model, directory, manifest, *, device, batch_size, shape, hd95, predictions=None, spec=None):
+def evaluate(model, directory, manifest, *, device, batch_size, shape, hd95, predictions=None, spec=None,
+             deadline=None):
     """Evaluate one held-out patient at a time and aggregate patient-level scores."""
     require_kaggle()
     if manifest["split"] not in ("validation", "testing"):
@@ -97,6 +125,8 @@ def evaluate(model, directory, manifest, *, device, batch_size, shape, hd95, pre
     from tqdm.auto import tqdm
 
     for patient_id, item in tqdm(manifest["patients"].items(), desc=manifest["split"], unit="patient", leave=False):
+        if deadline is not None and perf_counter() >= deadline:
+            raise BudgetStop
         started = perf_counter()
         prediction = predict_patient(model, directory, patient_id, item, device=device,
                                      batch_size=batch_size, shape=shape, spec=spec)
@@ -152,50 +182,141 @@ def training_report(model_id, spec, settings, state, *, status):
         "best_epoch": max(history, key=lambda row: row["validation_mean_dice"])["epoch"] if history else None,
         "best_validation_mean_dice": state["best_validation_mean_dice"] if history else None,
         "training_seconds": sum(row["epoch_seconds"] for row in history),
+        "training_batch_seconds": sum(row.get("training_batch_seconds", 0) for row in history)
+        if all("training_batch_seconds" in row for row in history) else None,
+        "validation_seconds": sum(row.get("validation_seconds", 0) for row in history)
+        if all("validation_seconds" in row for row in history) else None,
         "optimization_steps": sum(row["optimization_steps"] for row in history),
         "peak_gpu_allocated_bytes": max((row["peak_gpu_allocated_bytes"] for row in history), default=None),
         "history": history,
     }
 
 
-def gpu_preflight(model, settings, shape, device):
+def training_shape(spec, settings, manifests):
+    patch = spec.get("patch")
+    shape = patch or padded_shape(settings["shape"], spec["multiple"], settings["shape"])
+    if any(size <= 0 or size % spec["multiple"] for size in shape):
+        raise DatasetError(f"Incompatible training shape {shape}")
+    if not patch and any(any(size > limit for size, limit in zip(item["files"]["mask"]["shape"][1:], shape, strict=True))
+                         for item in manifests["training"]["patients"].values()):
+        raise DatasetError("Cached slice exceeds the fixed training canvas")
+    return shape
+
+
+def epoch_workload(spec, settings, manifests):
+    train = [item["files"]["mask"]["shape"] for item in manifests["training"]["patients"].values()]
+    val = [item["files"]["mask"]["shape"] for item in manifests["validation"]["patients"].values()]
+    samples = settings["samples_per_epoch"] or sum(shape[0] for shape in train)
+    if spec["dim"] == 3:
+        patch = spec["patch"]
+        units = sum(int(np.prod([1 + ceil(max(n - p, 0) / max(p // 2, 1))
+                                 for n, p in zip(shape, patch, strict=True)])) for shape in val)
+    else:
+        units = sum(ceil(shape[0] / settings["batch_size"]) for shape in val)
+    return ceil(samples / settings["batch_size"]), units, len(val)
+
+
+def estimate_epoch(workload, train_seconds, inference_seconds, parameter_count):
+    batches, windows, patients = workload
+    # Account for mmap/worker startup, host scoring and writing two Adam-era checkpoints.
+    return 2 * (batches * train_seconds + windows * inference_seconds) + patients * 2 + 30 + parameter_count * 24 / 2**25
+
+
+def epoch_fits(deadline, first_estimate, history, *, now=None, serialization_seconds=0):
+    estimate = (max(row["epoch_seconds"] for row in history[-3:]) * 1.2 + serialization_seconds
+                if history else first_estimate)
+    return deadline is None or (perf_counter() if now is None else now) + estimate < deadline
+
+
+def gpu_preflight(model_id, settings, manifests, device, row):
     import os
 
+    spec = MODELS[model_id]
+    shape = training_shape(spec, settings, manifests)
     workers = settings["workers"]
-    # Float32 four-channel image and int64 target; the worker queue holds up to two batches per worker.
-    batch_bytes = int(np.prod(shape)) * (4 * 4 + 8) * settings["batch_size"]
+    batch = settings["batch_size"]
+    batch_bytes = int(np.prod(shape)) * 24 * batch
     queued = batch_bytes * 2 * workers
+    row.update(input_shape=(batch, 4, *shape), batch_size=batch, workers=workers, shared_memory_bytes=queued)
     if workers and shutil.disk_usage("/dev/shm").free < queued:
-        raise DatasetError(f"Need {queued / 2**20:.0f} MiB of shared memory; lower workers or batch size")
-    free_ram = os.sysconf("SC_AVPHYS_PAGES") * os.sysconf("SC_PAGE_SIZE")
-    if free_ram < queued + 4 * batch_bytes:
-        raise DatasetError("Insufficient available host RAM for the worker queue and pinned batches")
-    previous = [buf.clone() for buf in model.buffers()]
-    images = torch.ones((settings["batch_size"], 4, *shape), device=device)
-    targets = torch.ones((settings["batch_size"], *shape), dtype=torch.int64, device=device)
-    torch.cuda.reset_peak_memory_stats(device)
-    with torch.autocast(device_type="cuda"):
-        logits = model(images)
-        if logits.shape != images.shape:
-            raise DatasetError(f"Expected logits {tuple(images.shape)}, got {tuple(logits.shape)}")
-        loss = segmentation_loss(logits, targets)
-    loss.backward()
-    if not torch.isfinite(loss) or not all(p.grad is None or torch.isfinite(p.grad).all() for p in model.parameters()):
-        raise DatasetError("GPU preflight detected non-finite loss or gradients")
-    with torch.no_grad():
-        for buf, prior in zip(model.buffers(), previous, strict=True):
-            buf.copy_(prior)
-    model.zero_grad(set_to_none=True)
-    free, total = torch.cuda.mem_get_info(device)
-    adam_bytes = sum(p.numel() * p.element_size() * 2 for p in model.parameters())
-    if free + torch.cuda.memory_reserved(device) - torch.cuda.max_memory_allocated(device) < adam_bytes:
-        raise DatasetError(f"Insufficient GPU memory for Adam on this {total / 2**30:.1f} GiB device")
-    print(f"GPU preflight: peak {torch.cuda.max_memory_allocated(device) / 2**20:.0f} MiB, "
-          f"worker queue ? {queued / 2**20:.0f} MiB", flush=True)
+        raise DatasetError(f"Need {queued / 2**20:.0f} MiB of shared memory; lower workers explicitly")
+    available = os.sysconf("SC_AVPHYS_PAGES") * os.sysconf("SC_PAGE_SIZE")
+    cgroup = [Path("/sys/fs/cgroup") / name for name in ("memory.max", "memory.current")]
+    if all(path.is_file() for path in cgroup):
+        limit = cgroup[0].read_text().strip()
+        if limit.isdecimal():
+            available = min(available, int(limit) - int(cgroup[1].read_text()))
+    val_shapes = [item["files"]["mask"]["shape"] for item in manifests["validation"]["patients"].values()]
+    host_inference = max(int(np.prod(s)) for s in val_shapes) * 48
+    if available < queued + 4 * batch_bytes + host_inference:
+        raise DatasetError("Insufficient host RAM for queued batches and validation volume")
+    row["gpu_available_bytes"] = torch.cuda.mem_get_info(device)[0]
+    with torch.random.fork_rng(devices=list(range(torch.cuda.device_count()))):
+        torch.manual_seed(settings["seed"])
+        torch.cuda.reset_peak_memory_stats(device)
+        model = build_model(model_id, spec).to(device)
+        row["parameters"] = sum(p.numel() for p in model.parameters())
+        row["parameter_layout"] = parameter_layout(model.state_dict())
+        optimizer = optimizer_for(model, settings)
+        scaler = torch.amp.GradScaler("cuda")
+        images = torch.randn((batch, 4, *shape), device=device)
+        targets = torch.randint(0, 4, (batch, *shape), device=device)
+        torch.cuda.synchronize(device)
+        step_times = []
+        # AMP may skip the initial step while its scale calibrates.
+        for _ in range(4):
+            start = perf_counter()
+            optimizer.zero_grad(set_to_none=True)
+            with torch.autocast(device_type="cuda", dtype=torch.float16):
+                logits = model(images)
+                if logits.shape != images.shape:
+                    raise DatasetError(f"Expected logits {tuple(images.shape)}, got {tuple(logits.shape)}")
+                loss = segmentation_loss(logits, targets)
+            if not torch.isfinite(loss):
+                raise DatasetError("Non-finite preflight loss")
+            scale = scaler.get_scale()
+            scaler.scale(loss).backward()
+            scaler.step(optimizer)
+            scaler.update()
+            torch.cuda.synchronize(device)
+            elapsed = perf_counter() - start
+            if scaler.get_scale() >= scale:
+                if not optimizer.state or not all(p.grad is None or torch.isfinite(p.grad).all() for p in model.parameters()):
+                    raise DatasetError("Invalid preflight gradients or Adam state")
+                step_times.append(elapsed)
+            del logits, loss
+            if len(step_times) == 2:
+                break
+        if not step_times:
+            raise DatasetError("AMP could not perform an Adam update")
+        del images, targets, optimizer, scaler
+        model.zero_grad(set_to_none=True)
+        model.eval()
+        start = perf_counter()
+        with torch.inference_mode():
+            if spec["dim"] == 3:
+                patch = spec["patch"]
+                example = torch.zeros((1, 4, patch[0] + 1, *patch[1:]), device="cpu")
+                logits = sliding_logits(model, example, patch, device)
+                windows = 2
+            else:
+                maximum = tuple(max(s[axis] for s in val_shapes) for axis in (1, 2))
+                example = torch.zeros((batch, 4, *padded_shape(maximum, spec["multiple"], settings["shape"])),
+                                      device=device)
+                logits = model(example)
+                windows = 1
+            if logits.shape != example.shape or not torch.isfinite(logits).all():
+                raise DatasetError("Representative validation inference has invalid geometry or logits")
+        torch.cuda.synchronize(device)
+        inference_seconds = (perf_counter() - start) / windows
+        row["peak_gpu_allocated_bytes"] = torch.cuda.max_memory_allocated(device)
+        row["epoch_estimate_seconds"] = estimate_epoch(epoch_workload(spec, settings, manifests), max(step_times),
+                                                       inference_seconds, row["parameters"])
 
 
 def train(directories, manifests, output, *, settings, device, resume=None, model_id="unet2d",
-          revision=None, environment=None, deadline=None, reports=None):
+          revision=None, environment=None, deadline=None, reports=None, preflight=None, previous=None,
+          best_path=None, on_epoch=None):
     """Train one independent model; the runner supplies a validated resume state."""
     require_kaggle()
     device = torch.device(device)
@@ -205,20 +326,15 @@ def train(directories, manifests, output, *, settings, device, resume=None, mode
 
     spec = MODELS[model_id]
     patch = spec.get("patch")
-    shape = patch or padded_shape(settings["shape"], spec["multiple"], settings["shape"])
-    if any(size <= 0 or size % spec["multiple"] for size in shape):
-        raise DatasetError(f"{model_id}: incompatible training shape {shape}")
-    if settings["epochs"] < 1 or settings["batch_size"] < 1 or settings["workers"] < 0:
-        raise DatasetError("Invalid epoch, batch or worker count")
-    if not patch:
-        for patient_id, item in manifests["training"]["patients"].items():
-            if any(size > limit for size, limit in zip(item["files"]["mask"]["shape"][1:], shape, strict=True)):
-                raise DatasetError(f"{patient_id}: cached slice exceeds fixed training shape {shape}")
+    shape = training_shape(spec, settings, manifests)
+    if preflight is None or preflight.get("status") != "PASS":
+        raise DatasetError("A successful global GPU preflight is required")
+    first_estimate = preflight["epoch_estimate_seconds"]
 
     torch.manual_seed(settings["seed"])
     model = build_model(model_id, spec).to(device)
     parameters = sum(p.numel() for p in model.parameters())
-    optimizer = torch.optim.Adam(model.parameters(), lr=settings["learning_rate"], betas=(0.9, 0.999), weight_decay=0)
+    optimizer = optimizer_for(model, settings)
     scaler = torch.amp.GradScaler("cuda")
     hashes = cache_hashes(directories)
     history, best_score = [], -1.0
@@ -228,8 +344,11 @@ def train(directories, manifests, output, *, settings, device, resume=None, mode
         scaler.load_state_dict(resume["scaler"])
         history, best_score = list(resume["history"]), resume["best_validation_mean_dice"]
         del resume
-    gpu_preflight(model, settings, shape, device)
 
+    layout = parameter_layout(model.state_dict())
+    if layout != preflight["parameter_layout"]:
+        raise DatasetError("Training model layout differs from GPU preflight")
+    fingerprint = compatibility(model_id, spec, settings, hashes, layout, environment)
     order = []
     if patch:
         dataset = VolumePatches(directories["training"], manifests["training"], patch, settings["seed"])
@@ -241,26 +360,32 @@ def train(directories, manifests, output, *, settings, device, resume=None, mode
     output.mkdir(parents=True, exist_ok=True)
     state = {"model_id": model_id, "architecture": spec, "settings": settings, "source_revision": revision,
              "environment": environment, "parameters": parameters, "history": history,
-             "best_validation_mean_dice": best_score, "cache_manifests": hashes}
+             "best_validation_mean_dice": best_score, "cache_manifests": hashes,
+             "checkpoint_schema": SCHEMA, "compatibility": fingerprint}
+    best_epoch = max(history, key=lambda row: row["validation_mean_dice"])["epoch"] if history else None
+    io_history = []
+    if reports is not None and (reports / "epoch_io.json").is_file():
+        io_history = [row for row in json.loads((reports / "epoch_io.json").read_text(encoding="utf-8"))
+                      if row["epoch"] <= len(history)]
     try:
         for epoch in range(len(history) + 1, settings["epochs"] + 1):
             started = perf_counter()
-            if deadline is not None and started + (history[-1]["epoch_seconds"] if history else 0) >= deadline:
+            if not epoch_fits(deadline, first_estimate, history,
+                              serialization_seconds=max((row.get("serialization_seconds") or 0
+                                                         for row in io_history[-3:]), default=0)):
                 break
-            torch.manual_seed(settings["seed"] + epoch - 1)
-            if patch:
-                samples = settings["samples_per_epoch"]
-                order[:] = range((epoch - 1) * samples, epoch * samples)
-            else:
-                loader.sampler.generator = torch.Generator().manual_seed(settings["seed"] + epoch - 1)
+            configure_epoch(loader, order, settings, epoch)
             torch.cuda.reset_peak_memory_stats(device)
             model.train()
-            total, seen, steps = 0.0, 0, 0
+            total, seen, steps, batches_seen = 0.0, 0, 0, 0
             with tqdm(loader, desc=f"{model_id} epoch {epoch}/{settings['epochs']}", unit="batch", leave=False) as batches:
                 for images, targets in batches:
+                    if deadline is not None and perf_counter() >= deadline:
+                        raise BudgetStop
+                    batches_seen += 1
                     images, targets = images.to(device, non_blocking=True), targets.to(device, non_blocking=True)
                     optimizer.zero_grad(set_to_none=True)
-                    with torch.autocast(device_type="cuda"):
+                    with torch.autocast(device_type="cuda", dtype=torch.float16):
                         loss = segmentation_loss(model(images), targets)
                     if not torch.isfinite(loss):
                         raise DatasetError("Training loss is non-finite")
@@ -273,43 +398,63 @@ def train(directories, manifests, output, *, settings, device, resume=None, mode
                     seen += len(images)
                     batches.set_postfix(loss=f"{total / seen:.4f}", slices_or_patches_s=f"{seen / (perf_counter() - started):.1f}")
                     del images, targets, loss
+            validation_started = perf_counter()
             validation = evaluate(model, directories["validation"], manifests["validation"], device=device,
-                                  batch_size=settings["batch_size"], shape=tuple(settings["shape"]), hd95=False, spec=spec)
+                                  batch_size=settings["batch_size"], shape=tuple(settings["shape"]), hd95=False, spec=spec,
+                                  deadline=deadline)
             scores = {key: validation["summary"][key]["mean"] for key in ("dice_WT", "dice_TC", "dice_ET", "mean_dice")}
             row = {"epoch": epoch, "training_loss": total / seen, "validation_mean_dice": scores["mean_dice"],
                    **{f"validation_dice_{region}": scores[f"dice_{region}"] for region in REGION_LABELS},
                    "epoch_seconds": perf_counter() - started, "optimization_steps": steps, "samples": seen,
+                   "batches": batches_seen, "training_batch_seconds": validation_started - started,
+                   "validation_seconds": perf_counter() - validation_started, "workers": settings["workers"],
                    "gpu": environment.get("gpu") if environment else None,
                    "peak_gpu_allocated_bytes": torch.cuda.max_memory_allocated(device)}
             history.append(row)
             improved = scores["mean_dice"] > best_score
             best_score = max(best_score, scores["mean_dice"])
-            state.update(epoch=epoch, model=model.state_dict(), optimizer=optimizer.state_dict(),
-                         scaler=scaler.state_dict(), best_validation_mean_dice=best_score)
-            temp = output / "checkpoint.tmp.pt"
-            for name in (("best.pt", "latest.pt") if improved else ("latest.pt",)):
-                torch.save(state, temp)
-                temp.replace(output / name)
+            if improved:
+                best_epoch = epoch
+            state.update(epoch=epoch, best_epoch=best_epoch, model=model.state_dict(),
+                         optimizer=optimizer.state_dict(), scaler=scaler.state_dict(), best_validation_mean_dice=best_score)
+            save_started = perf_counter()
+            previous = commit_generation(output, state, best_path, previous)
+            io_row = {"epoch": epoch, "serialization_seconds": perf_counter() - save_started,
+                      "persistence_seconds": None}
+            io_history.append(io_row)
+            status = "completed" if epoch == settings["epochs"] else "interrupted"
+            report = training_report(model_id, spec, settings, state, status=status)
+            report["io_history"] = io_history
             if reports is not None:
-                status = "completed" if epoch == settings["epochs"] else "interrupted"
-                report = training_report(model_id, spec, settings, state, status=status)
                 write_report(reports, "training", report, history)
+            try:
+                if on_epoch:
+                    io_row["persistence_seconds"] = on_epoch(previous, epoch == settings["epochs"])
+            finally:
+                if reports is not None:
+                    from checkpoints import atomic_json
+
+                    atomic_json(reports / "epoch_io.json", io_history)
             print(f"{model_id} epoch {epoch}: loss {row['training_loss']:.4f} | "
                   f"WT {scores['dice_WT']:.4f} TC {scores['dice_TC']:.4f} ET {scores['dice_ET']:.4f} "
                   f"mean {scores['mean_dice']:.4f} | {row['epoch_seconds']:.0f}s | "
                   f"peak {row['peak_gpu_allocated_bytes'] / 2**20:.0f} MiB", flush=True)
+    except BudgetStop:
+        pass
     finally:
         if loader._iterator is not None:
             loader._iterator._shutdown_workers()
-    return training_report(model_id, spec, settings, state,
-                           status="completed" if len(history) == settings["epochs"] else "interrupted")
+    report = training_report(model_id, spec, settings, state,
+                             status="completed" if len(history) == settings["epochs"] else "interrupted")
+    report["io_history"] = io_history
+    return report
 
 
 def evaluate_best(checkpoint, directories, manifests, split, *, device, predictions=None, model_id="unet2d"):
     require_kaggle()
     checkpoint = Path(checkpoint)
     state = torch.load(checkpoint, weights_only=True, map_location="cpu", mmap=True)
-    if (checkpoint.name != "best.pt" or state.get("model_id", "unet2d") != model_id
+    if (state.get("model_id", "unet2d") != model_id
             or state["cache_manifests"] != cache_hashes(directories)
             or state["history"][-1]["validation_mean_dice"] != state["best_validation_mean_dice"]):
         raise DatasetError("Evaluation requires best.pt from the same model and cache manifests")
