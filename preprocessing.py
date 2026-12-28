@@ -163,12 +163,15 @@ def preprocess_patient(patient_id, patient: PatientVolumes, *, margin=DEFAULT_MA
     started = perf_counter()
     if patient.patient_id is not None and patient.patient_id != patient_id:
         raise DatasetError(f"{patient_id}: loaded patient identity is {patient.patient_id}")
-    crop = foreground_crop(patient.mri, margin=margin)
+    mri_crop = foreground_crop(patient.mri, margin=margin)
+    held_out = split in ("validation", "testing")
+    crop = CropBox(mri_crop.original_shape, (0, 0, 0), mri_crop.original_shape) if held_out else mri_crop
     metadata = _crop_metadata(patient, crop)
     mask = patient.segmentation
     cropped_mask = corrected_mask = original_mask_stats = before = after = None
     corrections = dict.fromkeys(("1", "2", "4"), 0)
     lost = corrections.copy()
+    held_out_crop_loss = None
     warnings = []
     reference = patient.metadata["t1"]
     if mask is not None and (mask.shape != crop.original_shape or mask.dtype != np.uint8):
@@ -204,11 +207,20 @@ def preprocess_patient(patient_id, patient: PatientVolumes, *, margin=DEFAULT_MA
             mask = corrected_mask
             before = _mask_statistics(mask, native_metadata)
         cropped_mask = mask[crop.slices].copy()
-        after = _mask_statistics(cropped_mask, metadata["segmentation"])
-        lost = {label: counts["voxels"] - after["labels"][label]["voxels"]
-                for label, counts in before["labels"].items() if label != "0"}
-        if any(lost.values()):
-            raise DatasetError(f"{patient_id}: MRI-derived crop would discard tumor voxels (by label: {lost})")
+        if held_out:
+            after = before
+            candidate_counts = np.bincount(mask[mri_crop.slices].ravel(), minlength=5)
+            held_out_crop_loss = {
+                label: int(before["labels"][label]["voxels"] - candidate_counts[int(label)])
+                for label in lost
+            }
+            if any(held_out_crop_loss.values()):
+                warnings.append(f"MRI-derived crop would discard held-out labels: {held_out_crop_loss}")
+        else:
+            after = _mask_statistics(cropped_mask, metadata["segmentation"])
+            lost = {label: before["labels"][label]["voxels"] - after["labels"][label]["voxels"] for label in lost}
+            if any(lost.values()):
+                raise DatasetError(f"{patient_id}: MRI-derived crop would discard tumor voxels (by label: {lost})")
         if not before["regions"]["WT"]["voxels"]:
             warnings.append("Segmentation contains no tumor voxels")
 
@@ -238,6 +250,7 @@ def preprocess_patient(patient_id, patient: PatientVolumes, *, margin=DEFAULT_MA
         "original_mri_bytes": int(patient.mri.nbytes), "cropped_mri_bytes": int(mri.nbytes),
         "segmentation_original": original_mask_stats, "segmentation_before": before, "segmentation_after": after,
         "corrected_voxels_by_label": corrections, "crop_discarded_by_label": lost,
+        "held_out_mri_crop_discarded_by_label": held_out_crop_loss,
         "normalization": normalization, "warnings": warnings,
         "preprocessing_seconds": perf_counter() - started,
     }

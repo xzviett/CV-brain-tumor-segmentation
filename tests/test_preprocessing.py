@@ -3,15 +3,19 @@ import json
 from dataclasses import replace
 from pathlib import Path
 from unittest import TestCase
+from unittest.mock import patch
 
 import numpy as np
 
 from config import BRATS2020, EDA_PATIENTS, SPLIT_SEED, DatasetError
 from dataset import PatientVolumes, VolumeMetadata, load_patient, split_patients
 from preprocessing import (
-    CropBox, foreground_crop, normalize_nonzero, preprocess_patient, restore_segmentation, summarize_training,
+    APPROVED_LABEL_CORRECTIONS, CropBox, foreground_crop, normalize_nonzero, preprocess_patient, restore_segmentation, summarize_training,
 )
 from test_discovery import AFFINE, Fixture, save_volume
+
+
+TINY_SHAPE = (10, 5, 6)
 
 
 def make_patient(mri, mask=None, *, affine=AFFINE, spacing=(1, 1, 1), orientation="LPS"):
@@ -61,14 +65,18 @@ class PreprocessingTests(TestCase):
     def test_approved_training_corrections_change_only_exact_native_voxels(self):
         rows = []
         cases = (
-            ("BraTS20_Training_091", (205, 184, 85), (211, 184, 85), (2, 2, 1), 4, 4),
-            ("BraTS20_Training_344", (232, 105, 57), (238, 104, 56), (2, 3, 3), 1, 18),
+            ("BraTS20_Training_091", (211, 184, 85), (2, 2, 1), 4, 4),
+            ("BraTS20_Training_344", (238, 104, 56), (2, 3, 3), 1, 18),
         )
-        for patient_id, inside, start, extent, label, count in cases:
+        for patient_id, native_start, extent, label, count in cases:
             with self.subTest(patient_id=patient_id):
-                mri = np.zeros((4, *BRATS2020.shape), dtype=np.float32)
+                native_region = tuple(slice(i, i + size) for i, size in zip(native_start, extent))
+                self.assertEqual(APPROVED_LABEL_CORRECTIONS[patient_id], (native_region, label, count))
+                start, inside = (7, 2, 2), (1, 2, 2)
+                region = tuple(slice(i, i + size) for i, size in zip(start, extent))
+                mri = np.zeros((4, *TINY_SHAPE), dtype=np.float32)
                 mri[(slice(None), *inside)] = (1, 2, 3, 4)
-                mask = np.zeros(BRATS2020.shape, dtype=np.uint8)
+                mask = np.zeros(TINY_SHAPE, dtype=np.uint8)
                 mask[inside] = 2
                 approved = [tuple(np.add(start, offset)) for offset in np.ndindex(*extent)]
                 for xyz in approved:
@@ -78,7 +86,9 @@ class PreprocessingTests(TestCase):
                 expected[inside] = 2
                 mri.flags.writeable = mask.flags.writeable = False
 
-                result = preprocess_patient(patient_id, patient, split="training")
+                with patch.multiple("preprocessing", BRATS2020=replace(BRATS2020, shape=TINY_SHAPE),
+                                    APPROVED_LABEL_CORRECTIONS={patient_id: (region, label, count)}):
+                    result = preprocess_patient(patient_id, patient, split="training")
                 rows.append(result.statistics)
                 np.testing.assert_array_equal(result.corrected_segmentation, expected)
                 np.testing.assert_array_equal(
@@ -96,28 +106,47 @@ class PreprocessingTests(TestCase):
 
     def test_cleaning_is_training_only_and_leaves_other_patients_alone(self):
         patient_id = "BraTS20_Training_091"
-        mri = np.zeros((4, *BRATS2020.shape), dtype=np.float32)
-        mask = np.zeros(BRATS2020.shape, dtype=np.uint8)
-        mri[:, 205, 184, 85] = 1
-        mask[211:213, 184:186, 85] = 4
+        mri = np.zeros((4, *TINY_SHAPE), dtype=np.float32)
+        mask = np.zeros(TINY_SHAPE, dtype=np.uint8)
+        mri[:, 1, 2, 2] = 1
+        mask[7:9, 2:4, 2] = 4
         patient = replace(make_patient(mri, mask), patient_id=patient_id)
         other = replace(patient, patient_id="BraTS20_Training_092")
         for record, split in ((patient, "validation"), (patient, "testing"), (patient, None), (other, "training")):
             with self.subTest(patient=record.patient_id, split=split):
-                with self.assertRaisesRegex(DatasetError, "crop would discard tumor voxels"):
-                    preprocess_patient(record.patient_id, record, split=split)
+                if split in ("validation", "testing"):
+                    held_out = preprocess_patient(record.patient_id, record, split=split)
+                    empty = replace(make_patient(mri, np.zeros_like(mask)), patient_id=record.patient_id)
+                    no_tumor = preprocess_patient(record.patient_id, empty, split=split)
+                    self.assertEqual(held_out.crop.shape, TINY_SHAPE)
+                    self.assertEqual(held_out.crop, no_tumor.crop)
+                    np.testing.assert_array_equal(held_out.volumes.mri, no_tumor.volumes.mri)
+                    self.assertEqual(held_out.statistics["held_out_mri_crop_discarded_by_label"],
+                                     {"1": 0, "2": 0, "4": 4})
+                    self.assertEqual(no_tumor.statistics["held_out_mri_crop_discarded_by_label"],
+                                     {"1": 0, "2": 0, "4": 0})
+                    np.testing.assert_array_equal(held_out.volumes.segmentation, mask)
+                else:
+                    with self.assertRaisesRegex(DatasetError, "crop would discard tumor voxels"):
+                        preprocess_patient(record.patient_id, record, split=split)
                 result = preprocess_patient(record.patient_id, record, margin=7, split=split)
                 self.assertIsNone(result.corrected_segmentation)
                 self.assertEqual(result.statistics["corrected_voxels_by_label"], {"1": 0, "2": 0, "4": 0})
                 np.testing.assert_array_equal(restore_segmentation(result.volumes.segmentation, result.crop), mask)
         self.assertEqual(np.count_nonzero(mask == 4), 4)
 
+    @patch.multiple(
+        "preprocessing", BRATS2020=replace(BRATS2020, shape=TINY_SHAPE),
+        APPROVED_LABEL_CORRECTIONS={
+            "BraTS20_Training_091": ((slice(7, 9), slice(2, 4), slice(2, 3)), 4, 4),
+        },
+    )
     def test_approved_correction_rejects_identity_geometry_margin_and_changed_evidence(self):
         patient_id = "BraTS20_Training_091"
-        mri = np.zeros((4, *BRATS2020.shape), dtype=np.float32)
-        mask = np.zeros(BRATS2020.shape, dtype=np.uint8)
-        mri[:, 205, 184, 85] = 1
-        mask[211:213, 184:186, 85] = 4
+        mri = np.zeros((4, *TINY_SHAPE), dtype=np.float32)
+        mask = np.zeros(TINY_SHAPE, dtype=np.uint8)
+        mri[:, 1, 2, 2] = 1
+        mask[7:9, 2:4, 2] = 4
         patient = replace(make_patient(mri, mask), patient_id=patient_id)
         for record in (replace(patient, patient_id=None), replace(patient, patient_id="BraTS20_Training_092")):
             with self.assertRaisesRegex(DatasetError, "identity"):
@@ -128,25 +157,25 @@ class PreprocessingTests(TestCase):
         with self.assertRaisesRegex(DatasetError, "margin 5"):
             preprocess_patient(patient_id, patient, margin=6, split="training")
 
-        mask[211, 184, 85] = 2
+        mask[7, 2, 2] = 2
         with self.assertRaisesRegex(DatasetError, "original label 4"):
             preprocess_patient(patient_id, patient, split="training")
-        self.assertEqual(mask[211, 184, 85], 2)
-        mask[211, 184, 85] = 4
-        mri[3, 211, 184, 85] = -1
+        self.assertEqual(mask[7, 2, 2], 2)
+        mask[7, 2, 2] = 4
+        mri[3, 7, 2, 2] = -1
         with self.assertRaisesRegex(DatasetError, "zero intensity across all four"):
             preprocess_patient(patient_id, patient, split="training")
-        mri[3, 211, 184, 85] = 0
-        mri[0, 206, 184, 85] = 1
+        mri[3, 7, 2, 2] = 0
+        mri[0, 2, 2, 2] = 1
         with self.assertRaisesRegex(DatasetError, "outside the MRI-derived crop"):
             preprocess_patient(patient_id, patient, split="training")
-        mri[0, 206, 184, 85] = 0
+        mri[0, 2, 2, 2] = 0
 
-        mask[213, 184, 85] = 1
+        mask[9, 2, 2] = 1
         with self.assertRaisesRegex(DatasetError, "crop would discard tumor voxels.*'1': 1"):
             preprocess_patient(patient_id, patient, split="training")
         self.assertEqual(np.count_nonzero(mask == 4), 4)
-        self.assertEqual(mask[213, 184, 85], 1)
+        self.assertEqual(mask[9, 2, 2], 1)
 
     def test_foreground_union_dynamic_shapes_and_margin_clipping(self):
         for shape in ((8, 9, 10), (11, 10, 13)):

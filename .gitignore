@@ -17,6 +17,8 @@ dist/
 *.egg-info/
 *.nii
 *.nii.gz
+*.npy
+/brats-export-*/
 *.ckpt
 *.pt
 *.pth
