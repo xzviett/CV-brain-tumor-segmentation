@@ -25,20 +25,20 @@ Quy trình đi từ NIfTI qua khảo sát, tiền xử lý và cache theo split 
 | [02 · Tiền xử lý dữ liệu](notebooks/02_data_preprocessing.ipynb) | Chia tập, cắt động, Z-score theo chuỗi, kiểm tra phục hồi và thống kê tập training |
 | [02a · Phân tích lỗi cắt MRI](notebooks/02a_preprocessing_failure_analysis.ipynb) | Tọa độ voxel u ngoài hộp cắt, lớp phủ ba mặt phẳng, liên thông và độ nhạy theo lề ở ca training 091 và 344 |
 | [03 · Nạp dữ liệu](notebooks/03_data_loading.ipynb) | Xuất cache riêng tư, kiểm tra manifest, đọc mmap và đo thông lượng DataLoader |
-| [04 · Huấn luyện baseline](notebooks/04_baseline_training.ipynb) | U-Net 2D, đường học và chọn checkpoint bằng validation |
-| [05 · Đánh giá validation](notebooks/05_model_comparison.ipynb) | Đối chiếu các epoch và đo Dice, HD95 trên checkpoint đã chọn |
+| [04 · Huấn luyện](notebooks/04_baseline_training.ipynb) | Baseline lịch sử, cấu hình và chạy tuần tự sáu mô hình còn lại |
+| [05 · So sánh validation](notebooks/05_model_comparison.ipynb) | So sánh Dice, HD95, đường học và chi phí trên các checkpoint tương thích |
 | [06 · Đánh giá test](notebooks/06_final_evaluation.ipynb) | Suy luận test, phục hồi lưới gốc và xuất Dice, HD95 |
 
-Notebook 01 lưu kết quả khảo sát BraTS2020. Lần chạy notebook 02 sau khi sửa nhãn đã xử lý thành công và phục hồi chính xác mặt nạ sau sửa của 258 ca training. Lần chạy trước khi sửa hoàn thành 256/258 ca. Notebook 03 đã xác nhận đọc đủ ba cache riêng tư trên Kaggle. Baseline U-Net 2D đang chờ chạy thật. [Báo cáo sau sửa](results/02_data_preprocessing/preprocessing_statistics.json) · [Báo cáo trước sửa](https://github.com/xzviett/CV-brain-tumor-segmentation/blob/07b1f36/results/02_data_preprocessing/preprocessing_statistics.json)
+Notebook 01 lưu kết quả khảo sát BraTS2020. Lần chạy notebook 02 sau khi sửa nhãn đã xử lý thành công và phục hồi chính xác mặt nạ sau sửa của 258 ca training. Lần chạy trước khi sửa hoàn thành 256/258 ca. Notebook 03 đã xác nhận đọc đủ ba cache riêng tư trên Kaggle. U-Net 2D đã hoàn thành 20 epoch trên Kaggle. Epoch 16 đạt Mean Dice validation 0,8365829101743841. Sáu kiến trúc còn lại đang chờ chạy. [Báo cáo sau sửa](results/02_data_preprocessing/preprocessing_statistics.json) · [Báo cáo trước sửa](https://github.com/xzviett/CV-brain-tumor-segmentation/blob/07b1f36/results/02_data_preprocessing/preprocessing_statistics.json)
 
 ## Cấu trúc kho
 
 ```text
 .
 ├── config.py, dataset.py, audit_dataset.py, visualization.py, preprocessing.py
-├── dataloader.py, baseline.py
+├── dataloader.py, baseline.py, experiments.py
 ├── data/
-├── models/unet.py
+├── models/unet.py, models/segmentation.py
 ├── docs/dataset.md
 ├── notebooks/01_dataset_exploration.ipynb
 ├── notebooks/02_data_preprocessing.ipynb
@@ -59,7 +59,7 @@ Các mô-đun Python cung cấp chức năng có thể dùng lại. Notebook gi�
 Dùng Python 3.11.9 và môi trường `.venv` từ thư mục gốc. Windows dùng để sửa mã, kiểm tra cú pháp và chạy unit test trên mảng hoặc tensor nhỏ. Kiểm tra mô hình chỉ chạy một lượt forward/backward của U-Net thu nhỏ trên CPU. Kiểm thử I/O dùng tệp nhỏ trong thư mục tự dọn, dưới 10 MiB tổng cộng.
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+.\.venv\Scripts\python.exe -m pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cpu
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 .\.venv\Scripts\python.exe audit_dataset.py --help
@@ -164,10 +164,28 @@ Bốn worker đạt thông lượng cao nhất trong phiên đo và được ch�
 
 Manifest lưu nguồn và mã commit Git đầy đủ của mã xuất (40 ký tự cho SHA-1 hoặc 64 cho SHA-256), thông số tiền xử lý, tọa độ phục hồi và checksum từng tệp. Cache giữ MRI float32 `(Z, C, X, Y)` và mặt nạ uint8 `(Z, X, Y)`. Hai ca được sửa nhãn chỉ thuộc training. Validation và test luôn dùng toàn bộ lưới MRI gốc, bất kể mặt nạ. Số voxel u nằm ngoài hộp MRI chỉ dùng để chẩn đoán. Cache và suy luận held-out vì thế lớn hơn so với khi cắt.
 
-### U-Net 2D baseline v1 trên Kaggle GPU
+### So sánh bảy kiến trúc trên Kaggle GPU
 
-Notebook 04 dùng U-Net bốn mức với encoder 32/64/128/256 kênh, bottleneck 512, decoder 256/128/64/32. Mỗi khối gồm hai convolution 3 × 3, BatchNorm và ReLU. Mô hình dùng max pooling, transposed convolution, skip nối kênh và đầu ra bốn logit. Kênh MRI theo thứ tự T1, T1ce, T2, FLAIR. Lát training được đệm 0 tới 176 × 208 và mặt nạ int64 ánh xạ nhãn gốc 0/1/2/4 thành 0/1/2/3. Lát quá cỡ ở validation và test được đệm động đến bội số 16.
+| Model ID | Cấu hình thực tế | Canvas hoặc patch | Batch | Tham số |
+| --- | --- | --- | ---: | ---: |
+| unet2d | PyTorch U-Net lịch sử, bốn tầng 32/64/128/256, bottleneck 512 | 176 × 208 | 8 | 7.766.372 |
+| unetpp2d | PyTorch U-Net++ với skip lồng và nối dày, 24/48/96/192/384 kênh | 176 × 208, bội số 16 | 8 | 5.092.996 |
+| deeplabv3plus2d | SMP 0.5.x, ResNet-34 khởi tạo ngẫu nhiên, ASPP rates 12/24/36, output stride 16, decoder 128 kênh | 176 × 208, bội số 16 | 8 | 21.758.612 |
+| swinunet2d | Swin U hai chiều dùng khối cửa sổ thường và dịch cửa sổ của Torchvision ở cả encoder và decoder, patch 4, width 48, cửa sổ 7, heads 3/6/12/24 | 192 × 224, bội số 32 | 4 | 6.791.608 |
+| unet3d | PyTorch U-Net thể tích, 16/32/64/128/256 kênh | 64 × 64 × 64, bội số 16 | 2 | 5.649.204 |
+| unetpp3d | PyTorch U-Net++ thể tích với skip lồng và nối dày, 16/32/64/128/256 kênh | 64 × 64 × 64, bội số 16 | 2 | 6.555.908 |
+| swinunetr3d | MONAI 1.5.2 Swin UNETR, feature size 24, gradient checkpointing | 64 × 64 × 64, bội số 32 | 1 | 15.705.646 |
 
-- Mở notebook 04 riêng tư, bật Internet, gắn đủ ba cache qua **Add Input** và chọn GPU trong **Settings → Accelerator**. Ô thiết lập yêu cầu CUDA và tự đồng bộ với `origin/main` trước khi nạp mô-đun dự án. Giữ `RESUME = None` cho lần chạy đầu. Cấu hình mặc định là 20 epoch, batch 8, Adam learning rate 0,0001, betas (0,9; 0,999), weight decay 0, seed 42 và bốn worker. Dùng CUDA AMP và pinned memory. Loss gồm 50% soft Dice foreground và 50% Cross Entropy. Xáo trộn tất cả lát training, kể cả lát không có u. Full-volume validation sau mỗi epoch chọn checkpoint có Mean Dice WT/TC/ET theo bệnh nhân cao nhất.
-- Giữ phiên bản notebook riêng tư. Với phiên tương tác, dùng **Save Version → Quick Save** và bật lưu output files trong tùy chọn nâng cao. Xác nhận `results/checkpoints/unet2d/` trong tab Output có `best.pt` và `latest.pt`. Trong phiên mới, dùng **Add Input** để gắn Notebook Output của phiên trước. Khi tiếp tục huấn luyện, đặt `RESUME` tới `latest.pt` trên mount chỉ đọc, cạnh `best.pt`. Chọn **Save & Run All** khi muốn chạy phiên mới từ đầu hoặc từ checkpoint đã gắn. [Tài liệu Kaggle Notebooks](https://www.kaggle.com/docs/notebooks)
-- Chạy notebook 05 rồi 06, đặt `TRAINING_OUTPUT` tới thư mục gốc của Notebook Output đã gắn. Notebook 05 đo Dice/HD95 trên 55 ca validation. Notebook 06 dùng cùng checkpoint cho 56 ca test, phục hồi dự đoán về lưới gốc rồi chấm điểm. JSON và CSV nằm trong `/kaggle/working/results/<tên_notebook>/`. Giữ checkpoint và dự đoán chỉ trong Notebook Outputs riêng tư.
+Tất cả mô hình nhận T1/T1ce/T2/FLAIR, trả bốn logits và khởi tạo ngẫu nhiên. Cố định 20 epoch, Adam learning rate 0,0001, betas (0,9; 0,999), weight decay 0, seed 42, CUDA AMP, 50% soft Dice trên ba lớp foreground và 50% Cross Entropy. Không dùng pretrained weights. Số tham số trong bảng được đếm từ cấu trúc của mô hình với PyTorch 2.10.0, Torchvision 0.25.0, SMP 0.5.0 và MONAI 1.5.2. Báo cáo huấn luyện đếm lại số tham số và ghi phiên bản thư viện, accelerator và revision thực tế. Số liệu chưa thu thập trong phiên U-Net 2D lịch sử vẫn là null trong báo cáo so sánh. [Báo cáo gốc U-Net 2D](results/04_baseline_training/training.json)
+
+Training 2D đọc từng lát axial qua mmap, xáo trộn cả lát có và không có u. Canvas được đệm 0, không đổi kích thước ảnh. Training 3D đọc patch trực tiếp từ mmap theo layout tensor (C, Z, X, Y), dùng 516 mẫu mỗi epoch. Một nửa chỉ số chọn một bệnh nhân có u rồi chọn ngẫu nhiên lát dương tính và voxel u trên lát đó. Một nửa chọn bệnh nhân bất kỳ và tâm nền khi có. Patch tâm nền vẫn có thể chứa u. Mỗi mẫu xác định từ seed và chỉ số toàn phiên; DataLoader chạy mặc định 8 worker, prefetch 2, pinned memory và worker duy trì giữa các epoch. Version 1 vẫn ghi bốn worker. Dùng `WORKER_OVERRIDES` nếu kiểm tra RAM hoặc /dev/shm báo thiếu. Báo cáo ghi batch, patch, số mẫu, số bước cập nhật Adam thực tế và đỉnh bộ nhớ. Cùng số epoch có thể tạo ngân sách tính toán khác nhau.
+
+Validation và test suy luận trên toàn lưới MRI gốc. Suy luận 2D bỏ đệm; suy luận 3D dùng MONAI trượt cửa sổ chồng 50%, hòa logits Gaussian và phục hồi nhãn gốc. Mặt nạ held-out chỉ dùng để chấm điểm và trình bày sau suy luận. Mean Dice theo bệnh nhân trên WT (1/2/4), TC (1/4) và ET (4) chọn best.pt. HD95 ở notebook 05–06 dùng phân vị 95 của khoảng cách bề mặt hai hướng theo mm. Khi hai vùng rỗng, Dice = 1 và HD95 = 0. Khi chỉ một vùng rỗng, Dice = 0 và HD95 không xác định; số ca xác định được ghi cùng kết quả tổng hợp. Test không dùng để chọn checkpoint.
+
+### Chạy sáu mô hình còn lại
+
+1. Nhập notebook 04 vào phiên Kaggle riêng tư, bật Internet và chọn GPU. Qua **Add Input**, gắn ba dataset riêng tư của `viettranxuan` có tên `brats2020-preprocessed-train`, `brats2020-preprocessed-val`, `brats2020-preprocessed-test`. Gắn Notebook Output của `viettranxuan/brain-tumor-segmentation-brats2020` **Version 1** cho U-Net 2D và phiên output gần nhất nếu tiếp tục thí nghiệm.
+2. Chạy ô setup và cấu hình. Setup tự đồng bộ `origin/main` vào `/tmp/CV-brain-tumor-segmentation`, kiểm tra CUDA, cài thư viện còn thiếu trên image tương thích và kiểm tra manifest. Chọn image GPU có PyTorch từ 2.4.1 đến dưới 2.11 và Torchvision tương ứng; MONAI 1.5 còn phụ thuộc API TorchScript đã bị bỏ ở các bản PyTorch mới. Giữ `HOURS` thấp hơn thời gian phiên GPU để dành dư địa kết thúc epoch và lưu output. Khi cần, dùng `WORKER_OVERRIDES = {"swinunetr3d": 2}` trước lần huấn luyện đầu của mô hình đó. Resume yêu cầu cùng cấu hình và revision mã.
+3. Chạy một ô tuần tự. U-Net 2D hoàn thành được bỏ qua; thiếu checkpoint Version 1 chỉ làm phép đánh giá baseline chưa khả dụng. Mỗi mô hình mới kiểm tra GPU trước khi bắt đầu và lưu báo cáo mỗi epoch. Lỗi riêng của mô hình được ghi trong bảng trạng thái; lỗi cơ sở hạ tầng dừng cả phiên. Runner ước tính thời gian từ epoch đã hoàn thành và chỉ dừng ở biên epoch. GPU, shared memory và giới hạn phiên có thể khiến sáu mô hình cần nhiều phiên.
+4. Sau khi dừng bình thường, dùng **Save Version → Quick Save** kèm tùy chọn lưu output files và giữ chế độ riêng tư, hoặc **Save & Run All** trong phiên riêng đã gắn các đầu vào tương ứng. Xem tab Output để xác nhận cả `results/checkpoints/<model_id>/best.pt` lẫn `latest.pt`. Phiên mới gắn output đó qua **Add Input**. Runner kiểm tra cặp checkpoint trong mount, chép các cặp tương thích của sáu mô hình mới sang output hiện tại một lần rồi tiếp tục từ latest.pt. Nhờ đó phiên bản output mới giữ được cả những mô hình đã hoàn thành. Version 1 vẫn gắn riêng. `/kaggle/working` chỉ tồn tại trong phiên hiện tại. Nếu phiên bị hủy trước khi Kaggle lưu output, các tệp chưa lưu có thể mất. API Kaggle có thể liệt kê tệp của một phiên bản; việc liệt kê Version 1 trước đây chưa xác minh checksum từ xa. [Kaggle Notebooks](https://www.kaggle.com/docs/notebooks) · [Kaggle CLI về phiên bản và output](https://github.com/Kaggle/kaggle-cli/blob/main/docs/kernels.md)
+5. Gắn cùng cache và Notebook Outputs vào notebook 05 để so sánh validation và notebook 06 để đánh giá test. Báo cáo JSON/CSV được lưu theo mô hình dưới `results/04_baseline_training/`, `results/05_model_comparison/` và `results/06_final_evaluation/`. Notebook 06 hiển thị ca khó và so sánh lớp phủ trên ảnh gốc. Giữ checkpoint và dữ liệu MRI ngoài Git.

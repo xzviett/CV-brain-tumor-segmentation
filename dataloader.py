@@ -344,5 +344,64 @@ def pad_slices(samples, *, shape):
 def training_loader(dataset, *, shape, batch_size, workers, pin_memory, seed):
     return DataLoader(dataset, batch_size=batch_size, shuffle=True, num_workers=workers,
                       pin_memory=pin_memory, persistent_workers=workers > 0,
+                      prefetch_factor=2 if workers else None,
                       collate_fn=partial(pad_slices, shape=shape),
                       generator=torch.Generator().manual_seed(seed))
+
+
+class VolumePatches:
+    """Index reproducible patches without retaining full volumes between samples."""
+
+    def __init__(self, directory, manifest, patch, seed):
+        self.patch = np.asarray(patch)
+        self.seed = seed
+        self.stems = [Path(directory) / pid for pid in manifest["patients"]]
+        self.positive = []
+        for stem in self.stems:
+            mask = np.load(f"{stem}_mask.npy", mmap_mode="r", allow_pickle=False)
+            slices = np.flatnonzero(mask.any(axis=(1, 2)))
+            if slices.size:
+                self.positive.append((stem, slices))
+            del mask
+
+    def __getitem__(self, index):
+        rng = np.random.default_rng(np.random.SeedSequence([self.seed, index]))
+        foreground = index % 2 == 0 and self.positive
+        if foreground:
+            stem, slices = self.positive[rng.integers(len(self.positive))]
+        else:
+            stem = self.stems[rng.integers(len(self.stems))]
+        mask = np.load(f"{stem}_mask.npy", mmap_mode="r", allow_pickle=False)
+        image = np.load(f"{stem}_mri.npy", mmap_mode="r", allow_pickle=False)
+        if foreground:
+            z = int(rng.choice(slices))
+            coords = np.argwhere(mask[z] != 0)
+            center = np.array([z, *coords[rng.integers(len(coords))]])
+        else:
+            center = rng.integers(mask.shape)
+            if mask[tuple(center)] != 0:
+                for z in rng.permutation(mask.shape[0]):
+                    background = np.argwhere(mask[z] == 0)
+                    if background.size:
+                        center = np.array([z, *background[rng.integers(len(background))]])
+                        break
+        # Keep the sampled center in the window, padding only when needed at the boundary.
+        start = np.maximum(center - self.patch // 2, 0)
+        start = np.minimum(start, np.maximum(np.asarray(mask.shape) - self.patch, 0))
+        stop = np.minimum(start + self.patch, mask.shape)
+        source = tuple(slice(a, b) for a, b in zip(start, stop))
+        dest = tuple(slice(int(width)) for width in stop - start)
+        images = np.zeros((4, *self.patch), dtype=np.float32)
+        targets = np.zeros(tuple(self.patch), dtype=np.int64)
+        labels = mask[source]
+        if not np.isin(labels, BRATS2020.labels).all():
+            raise DatasetError(f"{stem.name}: invalid raw target labels")
+        images[(slice(None), *dest)] = np.moveaxis(image[source[0], :, source[1], source[2]], 1, 0)
+        targets[dest] = labels
+        targets[targets == 4] = 3
+        return torch.from_numpy(images), torch.from_numpy(targets)
+
+
+def patch_loader(dataset, *, order, batch_size, workers):
+    return DataLoader(dataset, sampler=order, batch_size=batch_size, num_workers=workers,
+                      pin_memory=True, persistent_workers=workers > 0, prefetch_factor=2 if workers else None)
