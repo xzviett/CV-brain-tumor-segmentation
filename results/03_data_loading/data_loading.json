@@ -1,0 +1,59 @@
+{
+  "counts": {
+    "training": {
+      "patients": 258,
+      "slices": 37263,
+      "cases_with_labels_outside_mri_crop": 0
+    },
+    "validation": {
+      "patients": 55,
+      "slices": 8525,
+      "cases_with_labels_outside_mri_crop": 0
+    },
+    "testing": {
+      "patients": 56,
+      "slices": 8680,
+      "cases_with_labels_outside_mri_crop": 0
+    }
+  },
+  "cache_git_commit": "88d8a77fb62e8e761a8fb0ca65167c9ed135685e4e3b15da8e57a0725ab016df",
+  "benchmark": {
+    "batches": 32,
+    "slices": 256,
+    "seconds": 15.190432829000201,
+    "slices_per_second": 16.8527126831612
+  },
+  "worker_benchmark": {
+    "batch_size": 8,
+    "warmup_batches": 16,
+    "measured_batches": 128,
+    "pin_memory": false,
+    "execution_order": [
+      0,
+      2,
+      4
+    ],
+    "measurements": [
+      {
+        "workers": 0,
+        "samples": 1024,
+        "seconds": 108.55,
+        "slices_per_second": 9.43
+      },
+      {
+        "workers": 2,
+        "samples": 1024,
+        "seconds": 4.11,
+        "slices_per_second": 249.43
+      },
+      {
+        "workers": 4,
+        "samples": 1024,
+        "seconds": 2.68,
+        "slices_per_second": 381.81
+      }
+    ],
+    "recommended_workers": 4,
+    "limitations": "Sequential benchmark with the same seed; later runs may benefit from OS page cache."
+  }
+}
