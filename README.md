@@ -29,7 +29,7 @@ Quy trình đi từ NIfTI qua khảo sát, tiền xử lý và cache theo split 
 | [05 · Đánh giá validation](notebooks/05_model_comparison.ipynb) | Đối chiếu các epoch và đo Dice, HD95 trên checkpoint đã chọn |
 | [06 · Đánh giá test](notebooks/06_final_evaluation.ipynb) | Suy luận test, phục hồi lưới gốc và xuất Dice, HD95 |
 
-Notebook 01 lưu kết quả khảo sát BraTS2020. Lần chạy notebook 02 sau khi sửa nhãn đã xử lý thành công và phục hồi chính xác mặt nạ sau sửa của 258 ca training. Lần chạy trước khi sửa hoàn thành 256/258 ca. Hai báo cáo này thuộc thí nghiệm tiền xử lý. Baseline U-Net 2D đang chờ chạy thật. [Báo cáo sau sửa](results/02_data_preprocessing/preprocessing_statistics.json) · [Báo cáo trước sửa](https://github.com/xzviett/CV-brain-tumor-segmentation/blob/07b1f36/results/02_data_preprocessing/preprocessing_statistics.json)
+Notebook 01 lưu kết quả khảo sát BraTS2020. Lần chạy notebook 02 sau khi sửa nhãn đã xử lý thành công và phục hồi chính xác mặt nạ sau sửa của 258 ca training. Lần chạy trước khi sửa hoàn thành 256/258 ca. Notebook 03 đã xác nhận đọc đủ ba cache riêng tư trên Kaggle. Baseline U-Net 2D đang chờ chạy thật. [Báo cáo sau sửa](results/02_data_preprocessing/preprocessing_statistics.json) · [Báo cáo trước sửa](https://github.com/xzviett/CV-brain-tumor-segmentation/blob/07b1f36/results/02_data_preprocessing/preprocessing_statistics.json)
 
 ## Cấu trúc kho
 
@@ -136,6 +136,25 @@ Trong Kaggle CPU, nhập phiên bản mới nhất của notebook 02, gắn dữ
 
 Kiểm tra số ca thành công, cảnh báo, hai ca sửa nhãn, tổng 22 voxel sửa có chủ đích, số voxel u mất do cắt và số mặt nạ phục hồi chính xác. Trường `complete` trong báo cáo tổng hợp các kiểm tra hoàn tất. Lưu phiên bản notebook có hình và bảng, đồng thời tải báo cáo `results/02_data_preprocessing/preprocessing_statistics.json` của cùng phiên chạy.
 
+### Kết quả nạp dữ liệu trên Kaggle
+
+| Tập | Bệnh nhân | Lát axial |
+| --- | ---: | ---: |
+| Training | 258 | 37.263 |
+| Validation | 55 | 8.525 |
+| Testing | 56 | 8.680 |
+| **Tổng** | **369** | **54.468** |
+
+Phép đo ban đầu nạp 256 lát trong 15,19 giây, gồm thời gian khởi động hai worker. Phép đo tiếp theo dùng batch size 8, 16 batch làm nóng và 128 batch đo cho mỗi cấu hình.
+
+| Worker | Lát đo | Giây | Lát/giây |
+| ---: | ---: | ---: | ---: |
+| 0 | 1.024 | 108,55 | 9,43 |
+| 2 | 1.024 | 4,11 | 249,43 |
+| 4 | 1.024 | 2,68 | 381,81 |
+
+Bốn worker đạt thông lượng cao nhất trong phiên đo và được chọn cho baseline. Các phép đo chạy tuần tự với cùng seed, nên những lượt sau có thể được hưởng lợi từ bộ đệm trang của hệ điều hành. [Báo cáo nạp dữ liệu](results/03_data_loading/data_loading.json)
+
 ### Chuẩn bị cache riêng tư trên Kaggle
 
 1. Mở notebook 03 riêng tư trên Kaggle CPU và bật Internet. Ô thiết lập tự đồng bộ mã với `origin/main` và cài các gói còn thiếu. Để tạo cache, gắn dữ liệu BraTS2020 gốc và cấp quyền cho Kaggle Secret tên `KAGGLE_API_TOKEN`. Đường dẫn mặc định dùng bộ dữ liệu đã nêu ở trên.
@@ -149,6 +168,6 @@ Manifest lưu nguồn và mã commit Git đầy đủ của mã xuất (40 ký t
 
 Notebook 04 dùng U-Net bốn mức với encoder 32/64/128/256 kênh, bottleneck 512, decoder 256/128/64/32. Mỗi khối gồm hai convolution 3 × 3, BatchNorm và ReLU. Mô hình dùng max pooling, transposed convolution, skip nối kênh và đầu ra bốn logit. Kênh MRI theo thứ tự T1, T1ce, T2, FLAIR. Lát training được đệm 0 tới 176 × 208 và mặt nạ int64 ánh xạ nhãn gốc 0/1/2/4 thành 0/1/2/3. Lát quá cỡ ở validation và test được đệm động đến bội số 16.
 
-- Gắn đủ ba cache, chọn GPU và chạy notebook 04. Cấu hình mặc định là 20 epoch, batch 8, Adam learning rate 0,0001, betas (0,9; 0,999), weight decay 0, seed 42 và hai worker. Dùng CUDA AMP và pinned memory khi chạy GPU. Loss gồm 50% soft Dice foreground và 50% Cross Entropy. Xáo trộn tất cả lát training, kể cả lát không có u. Full-volume validation sau mỗi epoch chọn checkpoint có Mean Dice WT/TC/ET theo bệnh nhân cao nhất.
+- Mở notebook 04 riêng tư, bật Internet, gắn đủ ba cache qua **Add Input** và chọn GPU trong **Settings → Accelerator**. Ô thiết lập yêu cầu CUDA và tự đồng bộ với `origin/main` trước khi nạp mô-đun dự án. Giữ `RESUME = None` cho lần chạy đầu. Cấu hình mặc định là 20 epoch, batch 8, Adam learning rate 0,0001, betas (0,9; 0,999), weight decay 0, seed 42 và bốn worker. Dùng CUDA AMP và pinned memory. Loss gồm 50% soft Dice foreground và 50% Cross Entropy. Xáo trộn tất cả lát training, kể cả lát không có u. Full-volume validation sau mỗi epoch chọn checkpoint có Mean Dice WT/TC/ET theo bệnh nhân cao nhất.
 - Giữ phiên bản notebook riêng tư. Với phiên tương tác, dùng **Save Version → Quick Save** và bật lưu output files trong tùy chọn nâng cao. Xác nhận `results/checkpoints/unet2d/` trong tab Output có `best.pt` và `latest.pt`. Trong phiên mới, dùng **Add Input** để gắn Notebook Output của phiên trước. Khi tiếp tục huấn luyện, đặt `RESUME` tới `latest.pt` trên mount chỉ đọc, cạnh `best.pt`. Chọn **Save & Run All** khi muốn chạy phiên mới từ đầu hoặc từ checkpoint đã gắn. [Tài liệu Kaggle Notebooks](https://www.kaggle.com/docs/notebooks)
 - Chạy notebook 05 rồi 06, đặt `TRAINING_OUTPUT` tới thư mục gốc của Notebook Output đã gắn. Notebook 05 đo Dice/HD95 trên 55 ca validation. Notebook 06 dùng cùng checkpoint cho 56 ca test, phục hồi dự đoán về lưới gốc rồi chấm điểm. JSON và CSV nằm trong `/kaggle/working/results/<tên_notebook>/`. Giữ checkpoint và dự đoán chỉ trong Notebook Outputs riêng tư.

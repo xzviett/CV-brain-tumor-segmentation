@@ -21,7 +21,8 @@
     "batches": 32,
     "slices": 256,
     "seconds": 15.190432829000201,
-    "slices_per_second": 16.8527126831612
+    "slices_per_second": 16.8527126831612,
+    "workers": 2
   },
   "worker_benchmark": {
     "batch_size": 8,
@@ -55,5 +56,9 @@
     ],
     "recommended_workers": 4,
     "limitations": "Sequential benchmark with the same seed; later runs may benefit from OS page cache."
+  },
+  "totals": {
+    "patients": 369,
+    "slices": 54468
   }
 }

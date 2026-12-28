@@ -102,6 +102,11 @@ class BaselineTests(TestCase):
         with self.assertRaisesRegex(DatasetError, "on Kaggle"):
             evaluate_best(None, {}, {}, "testing", device="cpu")
 
+    def test_kaggle_training_rejects_missing_cuda_before_loading_or_writing(self):
+        with patch("baseline.require_kaggle"), patch("baseline.torch.cuda.is_available", return_value=False):
+            with self.assertRaisesRegex(DatasetError, "Enable a GPU"):
+                train({}, {}, None, settings={}, device="cuda")
+
     def test_metric_spacing_and_empty_region_policy(self):
         prediction, reference = np.zeros((4, 4, 4), np.uint8), np.zeros((4, 4, 4), np.uint8)
         prediction[1, 1, 1] = 1

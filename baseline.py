@@ -18,7 +18,7 @@ from preprocessing import CropBox, restore_segmentation
 
 
 BASELINE = {
-    "epochs": 20, "batch_size": 8, "workers": 2, "shape": (176, 208),
+    "epochs": 20, "batch_size": 8, "workers": 4, "shape": (176, 208),
     "learning_rate": 1e-4, "seed": 42,
 }
 
@@ -126,6 +126,8 @@ def train(directories, manifests, output, *, settings, device, resume=None):
     """Train with the approved optimizer and objective; checkpoint after each full validation."""
     require_kaggle()
     device = torch.device(device)
+    if device.type != "cuda" or not torch.cuda.is_available():
+        raise DatasetError("CUDA is required for training. Enable a GPU in Kaggle Settings > Accelerator.")
     output.mkdir(parents=True, exist_ok=True)
     if resume is None and any(output.glob("*.pt")):
         raise DatasetError("Checkpoint directory is occupied; choose a fresh directory or resume explicitly")
