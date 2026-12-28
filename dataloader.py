@@ -248,12 +248,12 @@ def _verify_remote(directory, manifest, ref, token):
                 print(f"{ref}: verified {i}/{len(expected)} files", flush=True)
 
 
-def prepare_kaggle_caches(records: Iterable, revision, token, *, approved_terms, splits=tuple(KAGGLE_CACHES)):
-    """Create private datasets only under explicit PO-authorized Kaggle execution."""
+def prepare_kaggle_caches(records: Iterable, revision, token, *, splits=tuple(KAGGLE_CACHES)):
+    """Export, upload and verify one private Kaggle dataset at a time."""
     require_kaggle()
     work = KAGGLE_WORK
-    if not work.is_dir() or not token or not isinstance(approved_terms, str) or not approved_terms.strip():
-        raise DatasetError("Kaggle runtime, secret and PO-approved license terms are required")
+    if not token:
+        raise DatasetError("A Kaggle API token is required")
     records = list(records)
     ids = split_patients(record.patient_id for record in records)
     if (set().union(*ids.values()) != LABELED_IDS
@@ -270,7 +270,7 @@ def prepare_kaggle_caches(records: Iterable, revision, token, *, approved_terms,
         manifest = export_split(directory, records, split, revision)
         (directory / "dataset-metadata.json").write_text(json.dumps({
             "id": ref, "title": f"BraTS2020 preprocessed {split}", "licenses": [{"name": "other"}],
-            "description": approved_terms,
+            "description": f"Derived from {BRATS2020.source}. Subject to the original BraTS2020 data-use terms.",
         }, indent=2) + "\n", encoding="utf-8")
         files = list(directory.iterdir())
         size_gib = sum(path.stat().st_size for path in files) / 2**30

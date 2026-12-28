@@ -96,7 +96,7 @@ class BaselineTests(TestCase):
         with self.assertRaisesRegex(DatasetError, "on Kaggle"):
             export_split(None, [], "training", "")
         with self.assertRaisesRegex(DatasetError, "on Kaggle"):
-            prepare_kaggle_caches([], "", "", approved_terms="")
+            prepare_kaggle_caches([], "", "")
         with self.assertRaisesRegex(DatasetError, "on Kaggle"):
             train({}, {}, None, settings={}, device="cpu")
         with self.assertRaisesRegex(DatasetError, "on Kaggle"):
@@ -157,19 +157,19 @@ class BaselineTests(TestCase):
                       patch("dataloader.export_split", side_effect=export) as exported,
                       patch("dataloader._kaggle") as cli,
                       patch("dataloader._verify_remote", side_effect=error) as verified):
-                    with self.assertRaisesRegex(DatasetError, "PO-approved"):
-                        prepare_kaggle_caches(records, "a" * 40, "mock", approved_terms="")
+                    with self.assertRaisesRegex(DatasetError, "API token"):
+                        prepare_kaggle_caches(records, "a" * 40, "")
                     exported.assert_not_called()
                     cli.assert_not_called()
                     args = (records, "a" * 40, "mock")
                     if error:
                         with self.assertRaisesRegex(DatasetError, "remote checksum mismatch"):
-                            prepare_kaggle_caches(*args, approved_terms="Mock terms")
+                            prepare_kaggle_caches(*args)
                         self.assertEqual(exported.call_count, 1)
                         export_path, = root.glob("brats-export-*")
                         self.assertTrue((export_path / "manifest.json").is_file())
                     else:
-                        prepare_kaggle_caches(*args, approved_terms="Mock terms")
+                        prepare_kaggle_caches(*args)
                         self.assertEqual(exported.call_count, 3)
                         self.assertEqual(list(root.iterdir()), [unrelated])
                     self.assertEqual(cli.call_count, verified.call_count)

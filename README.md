@@ -138,8 +138,8 @@ Kiểm tra số ca thành công, cảnh báo, hai ca sửa nhãn, tổng 22 voxe
 
 ### Chuẩn bị cache riêng tư trên Kaggle
 
-1. Dùng notebook 03 riêng tư trên Kaggle CPU sau khi mã baseline đã được duyệt và đồng bộ từ GitHub. Gắn dữ liệu BraTS2020 gốc, bật Internet và cấp quyền cho Kaggle Secret tên `KAGGLE_API_TOKEN`. Khi cần, đặt `SOURCE_ROOT` theo đường dẫn dữ liệu Kaggle hiển thị.
-2. Trước khi upload dữ liệu thật, lấy xác nhận riêng của PO về quyền lưu dữ liệu dẫn xuất trên Kaggle riêng tư. Điền mô tả điều khoản đã duyệt vào `PO_APPROVED_TERMS`, đổi `UPLOAD_REAL_CACHE` thành `True` và chạy phần A. Metadata dùng loại giấy phép `other` kèm mô tả điều khoản.
+1. Mở notebook 03 riêng tư trên Kaggle CPU và bật Internet. Ô thiết lập tự đồng bộ mã với `origin/main` và cài các gói còn thiếu. Để tạo cache, gắn dữ liệu BraTS2020 gốc và cấp quyền cho Kaggle Secret tên `KAGGLE_API_TOKEN`. Đường dẫn mặc định dùng bộ dữ liệu đã nêu ở trên.
+2. Người vận hành chịu trách nhiệm tuân thủ giấy phép và điều khoản sử dụng gốc của BraTS2020. Trước khi tải dữ liệu dẫn xuất lên, PO phải xác nhận các điều khoản cho phép lưu dữ liệu đó trên Kaggle ở chế độ riêng tư. Sau khi xác nhận, đặt `UPLOAD_REAL_CACHE = True` và chạy phần A. Đây là công tắc duy nhất để xuất và tải cache lên.
 3. Phần A lần lượt tạo `viettranxuan/brats2020-preprocessed-train`, `viettranxuan/brats2020-preprocessed-val` và `viettranxuan/brats2020-preprocessed-test`. Kiểm tra trạng thái và SHA-256 từng tệp tải lại trước khi xóa bản tạm của split đó. Nếu lỗi, xem đường dẫn bản tạm và dung lượng đã ghi trong log. Khi đã xử lý xong split lỗi, dùng `SPLITS` để chọn những split còn thiếu. CLI 2.2.6 dùng lệnh tạo dataset mặc định riêng tư. [Tài liệu Kaggle CLI](https://github.com/Kaggle/kaggle-cli/blob/main/docs/datasets.md)
 4. Gắn ba dataset qua **Add Input**, giữ upload tắt và chạy phần B. DataLoader dùng mmap chỉ đọc ngay tại `/kaggle/input`. Lần xuất training dự kiến khoảng 15,59 GiB payload float32 và uint8 theo báo cáo tiền xử lý đã lưu, chưa kể header và bộ nhớ đĩa để xác minh từng tệp. Giới hạn upload và thời gian thực thi thực tế cần kiểm tra trong phiên Kaggle.
 
