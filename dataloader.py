@@ -2,6 +2,7 @@
 
 from bisect import bisect_right
 from collections.abc import Iterable
+from contextlib import suppress
 from functools import partial
 from hashlib import file_digest
 from itertools import accumulate
@@ -47,12 +48,18 @@ def sha256(path):
         return file_digest(file, "sha256").hexdigest()
 
 
+def _valid_git_revision(revision):
+    return isinstance(revision, str) and re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", revision) is not None
+
+
 def export_split(directory, records, split, revision, *, config=BRATS2020):
     """Export one split to an empty directory; leave partial files on failure."""
     require_kaggle()
     directory = Path(directory)
-    if any(directory.iterdir()) or split not in KAGGLE_CACHES or not re.fullmatch(r"[0-9a-f]{40}", revision):
-        raise DatasetError("Expected an empty cache directory, labeled split and Git commit SHA")
+    if not _valid_git_revision(revision):
+        raise DatasetError("Expected a full SHA-1 or SHA-256 Git commit hash")
+    if split not in KAGGLE_CACHES or any(directory.iterdir()):
+        raise DatasetError("Expected an empty cache directory and labeled split")
     records = {record.patient_id: record for record in records}
     if len(records) != config.splits["training"].expected_patients:
         raise DatasetError("Raw labeled cohort count does not match the source configuration")
@@ -124,7 +131,7 @@ def validate_cache(directory, *, expected_split, verify_hashes=False):
     manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
     settings = manifest["preprocessing"]
     if (manifest["schema"] != 1 or manifest["split"] != expected_split or not manifest["source"]
-            or not re.fullmatch(r"[0-9a-f]{40}", manifest["git_commit"])
+            or not _valid_git_revision(manifest.get("git_commit"))
             or settings["layout"] != LAYOUT or tuple(settings["modalities"]) != BRATS2020.modalities
             or tuple(settings["labels"]) != BRATS2020.labels or settings["split_seed"] != SPLIT_SEED
             or settings["margin"] != DEFAULT_MARGIN or settings["min_std"] != MIN_STD
@@ -251,9 +258,11 @@ def _verify_remote(directory, manifest, ref, token):
 def prepare_kaggle_caches(records: Iterable, revision, token, *, splits=tuple(KAGGLE_CACHES)):
     """Export, upload and verify one private Kaggle dataset at a time."""
     require_kaggle()
-    work = KAGGLE_WORK
+    work = KAGGLE_WORK.resolve()
     if not token:
         raise DatasetError("A Kaggle API token is required")
+    if not _valid_git_revision(revision):
+        raise DatasetError("Expected a full SHA-1 or SHA-256 Git commit hash")
     records = list(records)
     ids = split_patients(record.patient_id for record in records)
     if (set().union(*ids.values()) != LABELED_IDS
@@ -261,13 +270,24 @@ def prepare_kaggle_caches(records: Iterable, revision, token, *, splits=tuple(KA
         raise DatasetError("Raw data does not produce the approved 258/55/56 split")
     if not splits or len(set(splits)) != len(splits) or any(split not in KAGGLE_CACHES for split in splits):
         raise DatasetError("Select one or more distinct labeled splits")
+    for previous in work.glob("brats-export-*"):
+        if not previous.is_symlink() and previous.is_dir():
+            with suppress(OSError):
+                previous.rmdir()
     if any(work.glob("brats-export-*")):
         raise DatasetError("A previous export remains in /kaggle/working; inspect it before starting another")
     for split in splits:
         ref = KAGGLE_CACHES[split]
+        if shutil.disk_usage(work).free < 2**20:
+            raise DatasetError(f"{split}: less than 1 MiB free in /kaggle/working")
         directory = Path(mkdtemp(prefix=f"brats-export-{split}-", dir=work))
         print(f"Export directory: {directory}", flush=True)
-        manifest = export_split(directory, records, split, revision)
+        try:
+            manifest = export_split(directory, records, split, revision)
+        except BaseException:
+            with suppress(OSError):
+                directory.rmdir()
+            raise
         (directory / "dataset-metadata.json").write_text(json.dumps({
             "id": ref, "title": f"BraTS2020 preprocessed {split}", "licenses": [{"name": "other"}],
             "description": f"Derived from {BRATS2020.source}. Subject to the original BraTS2020 data-use terms.",

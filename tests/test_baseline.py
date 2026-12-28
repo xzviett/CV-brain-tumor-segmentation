@@ -140,6 +140,59 @@ class BaselineTests(TestCase):
                     _verify_remote(directory, manifest, ref, "test")
             self.assertEqual(list(directory.iterdir()), [local])
 
+    def test_manifest_accepts_full_git_object_ids(self):
+        manifest = {
+            "schema": 1, "split": "training", "source": BRATS2020.source,
+            "preprocessing": {
+                "split_seed": SPLIT_SEED, "margin": DEFAULT_MARGIN, "min_std": MIN_STD,
+                "modalities": list(BRATS2020.modalities), "labels": list(BRATS2020.labels), "layout": LAYOUT,
+            },
+            "patients": {"invalid-patient-id": {}},
+        }
+        with TemporaryDirectory() as scratch:
+            directory = Path(scratch)
+            path = directory / "manifest.json"
+            for revision, error in (
+                ("a" * 40, "invalid patient ID"), ("b" * 64, "invalid patient ID"),
+                ("a" * 39, "unsupported cache manifest"), ("a" * 41, "unsupported cache manifest"),
+                ("a" * 63, "unsupported cache manifest"), ("a" * 65, "unsupported cache manifest"),
+                ("g" * 64, "unsupported cache manifest"), ("a" * 64 + "\n", "unsupported cache manifest"),
+                (None, "unsupported cache manifest"),
+            ):
+                with self.subTest(revision=revision):
+                    manifest["git_commit"] = revision
+                    path.write_text(json.dumps(manifest), encoding="utf-8")
+                    with self.assertRaisesRegex(DatasetError, error):
+                        validate_cache(directory, expected_split="training")
+
+    def test_export_preflight_precedes_directory_creation_and_cleans_empty_attempts(self):
+        records = [PatientRecord(pid, {}, None) for pid in sorted(LABELED_IDS)]
+        with TemporaryDirectory() as scratch:
+            work = Path(scratch)
+            old_empty = work / "brats-export-training-stale"
+            old_empty.mkdir()
+            with (patch("dataloader.require_kaggle"),
+                  patch("dataloader.KAGGLE_WORK", work),
+                  patch("dataloader.export_split", side_effect=DatasetError("mock export failed")) as export):
+                with self.assertRaisesRegex(DatasetError, "full SHA-1 or SHA-256"):
+                    prepare_kaggle_caches(records, "a" * 63, "mock")
+                export.assert_not_called()
+                self.assertEqual(list(work.iterdir()), [old_empty])
+
+                for revision in ("a" * 40, "b" * 64):
+                    with self.subTest(revision=revision):
+                        with self.assertRaisesRegex(DatasetError, "mock export failed"):
+                            prepare_kaggle_caches(records, revision, "mock")
+                        self.assertEqual(export.call_args.args[-1], revision)
+                        self.assertEqual(list(work.iterdir()), [])
+                old_empty.mkdir()
+                retained = old_empty / "partial"
+                retained.touch()
+                with self.assertRaisesRegex(DatasetError, "previous export remains"):
+                    prepare_kaggle_caches(records, "b" * 64, "mock")
+                self.assertTrue(retained.is_file())
+                self.assertEqual(export.call_count, 2)
+
     def test_private_upload_preserves_export_on_failure_and_cleans_after_verification(self):
         records = [PatientRecord(pid, {}, None) for pid in sorted(LABELED_IDS)]
 
