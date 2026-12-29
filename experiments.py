@@ -9,7 +9,8 @@ from time import perf_counter
 import torch
 
 from baseline import (
-    BASELINE, BudgetStop, cache_hashes, epoch_fits, evaluate_best, gpu_preflight, train, training_report, write_report,
+    BASELINE, BudgetStop, cache_hashes, epoch_fits, epoch_time_required, evaluate_best, gpu_preflight, train,
+    training_report, write_report,
 )
 from checkpoints import EXPERIMENT, SCHEMA, checkpoint_paths, compatibility, parameter_layout, read_generation
 from config import DatasetError
@@ -180,6 +181,12 @@ def prepare_experiments(root, directories, manifests, settings, *, environment, 
             torch.cuda.empty_cache()
     rows = [{key: value for key, value in row.items() if key != "parameter_layout"} for row in preflights.values()]
     write_report(root, "preflight", {"experiment": EXPERIMENT, "models": rows, "epoch_times_are_estimates": True}, rows)
+    result = ", ".join(f"{row['model_id']}={row['status']}" for row in rows)
+    print(f"Global preflight: {result}. {max(0, deadline - perf_counter()):.1f}s until shutdown reserve.", flush=True)
+    for row in rows:
+        if "estimated_training_seconds" in row:
+            print(f"{row['model_id']}: advisory epoch estimate: training {row['estimated_training_seconds']:.1f}s, "
+                  f"validation {row['estimated_validation_seconds']:.1f}s.", flush=True)
     return preflights, statuses
 
 
@@ -237,25 +244,47 @@ def run_experiments(root, directories, manifests, settings, preflights, statuses
                     backup(marker, report, True)
                     continue
                 history = resume["history"] if resume is not None else []
-                can_train = (probe["status"] == "PASS"
-                             and epoch_fits(deadline, probe["epoch_estimate_seconds"], history))
-                if can_train:
+                io_path = reports / "epoch_io.json"
+                io_history = ([row for row in json.loads(io_path.read_text(encoding="utf-8"))
+                               if row["epoch"] <= len(history)] if io_path.is_file() else [])
+                now = perf_counter()
+                remaining = deadline - now
+                required = epoch_time_required(history, io_history)
+                if probe["status"] != "PASS":
+                    stop_reason = f"preflight {probe['status']}: {probe.get('reason', 'required probe unavailable')}"
+                elif not epoch_fits(deadline, history, io_history, now=now):
+                    basis = "measured epoch and checkpoint time" if history else "minimum first-epoch attempt window"
+                    stop_reason = f"{basis} needs {required:.1f}s before reserve; {remaining:.1f}s remain"
+                else:
+                    stop_reason = None
+                if stop_reason is None:
+                    if not history:
+                        print(f"{mid}: first epoch admitted with {remaining:.1f}s until reserve "
+                              f"(minimum {required:.0f}s; preflight estimate {probe['epoch_estimate_seconds']:.1f}s "
+                              "is advisory).", flush=True)
                     status["status"] = "running"
                     persist()
                     report = train(directories, manifests, local, settings=options, device=device, resume=resume,
                                    model_id=mid, revision=revision, environment=environment, deadline=deadline,
-                                   reports=reports, preflight=probe, previous=marker, on_epoch=backup)
+                                   reports=reports, preflight=probe, previous=marker, on_epoch=backup,
+                                   io_history=io_history)
                     write_report(reports, "training", report, report["history"])
                     marker = read_generation(local)
                     record_training(status, report, local, marker)
                     if report["status"] == "completed":
                         continue
+                    stop_reason = report.get("stop_reason", "training paused before the next epoch")
                 elif resume is not None:
                     report = training_report(mid, MODELS[mid], options, resume, status="interrupted")
-                else:
-                    break
                 if marker:
                     backup(marker, report, True)
+                status["stop_reason"] = stop_reason
+                print(f"{mid}: run stopped. {stop_reason}.", flush=True)
+                if not any(item["completed_epochs"] for item in statuses.values()):
+                    error = ("No epoch has been committed. Review the timing above and Kaggle's available session "
+                             "time before rerunning.")
+                    status.update(status="failed", error=error)
+                    print(f"{mid}: {error}", flush=True)
                 break
             except RUN_ERRORS as exc:
                 status.update(status="failed", error=str(exc))

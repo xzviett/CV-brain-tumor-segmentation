@@ -12,7 +12,7 @@ from unittest.mock import MagicMock, patch
 
 import torch
 
-from baseline import epoch_fits, estimate_epoch
+from baseline import epoch_fits, epoch_time_required, epoch_workload, estimate_epoch, probe_timings
 from checkpoints import EXPERIMENT, SCHEMA, checkpoint_paths, commit_generation, compatibility, parameter_layout, read_generation
 from config import DatasetError
 from experiments import compare_models, prepare_experiments, read_checkpoint_pair, resolve_checkpoint, run_experiments, settings_for
@@ -101,12 +101,106 @@ class ReliabilityTests(TestCase):
         self.assertNotEqual(original, fingerprint(hashes_={"training": "f" * 64}))
         self.assertNotEqual(original, fingerprint(env_={**env, "torch": "2.9.0"}))
 
-    def test_first_epoch_estimate_and_measured_boundary(self):
-        estimate = estimate_epoch((100, 20, 5), 0.5, 0.25, 1_000_000)
-        self.assertGreater(estimate, 125)
-        self.assertFalse(epoch_fits(1000, estimate, [], now=950))
-        self.assertTrue(epoch_fits(1000, estimate, [], now=700))
-        self.assertFalse(epoch_fits(1000, estimate, [{"epoch_seconds": 110}], now=900))
+    def test_probe_excludes_cold_start_and_uses_median_per_work_unit(self):
+        durations = [110, 8, 0.4, 30, 0.6]
+        clock = 0
+
+        def advance(index):
+            nonlocal clock
+            clock += durations[index]
+
+        sync = MagicMock()
+        with patch("baseline.perf_counter", side_effect=lambda: clock):
+            warmup, measured = probe_timings(advance, sync, deadline=1000)
+        self.assertEqual(sync.call_count, 10)
+        self.assertEqual(warmup, durations[:2])
+        workload = {"training_batches": 100, "validation_windows": 480, "validation_patients": 5}
+        result = estimate_epoch(workload, measured, [1, 2, 3], [0.2, 0.4, 0.9], probe_units=8)
+        self.assertAlmostEqual(result["estimated_training_seconds"], 60)
+        self.assertAlmostEqual(result["estimated_validation_seconds"], 122)
+        self.assertAlmostEqual(result["epoch_estimate_seconds"], 182)
+        self.assertIsNone(result["estimated_serialization_seconds"])
+        clock = 0
+        durations = [100, 100, 100, 1, 2, 3]
+        with patch("baseline.perf_counter", side_effect=lambda: clock):
+            warmup, measured = probe_timings(advance, sync, deadline=1000, warmed=lambda: clock >= 300)
+        self.assertEqual(warmup, [100, 100, 100])
+        self.assertEqual(measured, [1, 2, 3])
+
+    def test_epoch_workload_uses_batches_and_windows_in_the_correct_units(self):
+        manifests = {}
+        for split, shapes in (("training", [(144, 176, 208)] * 257 + [(255, 176, 208)]),
+                              ("validation", [(155, 240, 240)] * 55)):
+            manifests[split] = {"patients": {str(i): {"files": {"mask": {"shape": shape}}}
+                                             for i, shape in enumerate(shapes)}}
+        for mid in MODELS:
+            settings = settings_for(mid)
+            counts = epoch_workload(MODELS[mid], settings, manifests)
+            self.assertEqual(counts["validation_patients"], 55)
+            if MODELS[mid]["dim"] == 3:
+                self.assertEqual(counts["training_samples"], 516)
+                self.assertEqual(counts["training_batches"], 516 // settings["batch_size"])
+                self.assertEqual(counts["validation_windows"], 55 * 4 * 7 * 7)
+            else:
+                self.assertEqual(counts["training_samples"], 37263)
+                self.assertEqual(counts["training_batches"], 4658 if settings["batch_size"] == 8 else 9316)
+                self.assertEqual(counts["validation_batches"], 1100 if settings["batch_size"] == 8 else 2145)
+
+    def test_admission_uses_attempt_window_then_measured_epoch_and_serialization(self):
+        self.assertFalse(epoch_fits(1000, [], now=701))
+        self.assertTrue(epoch_fits(1000, [], now=699))
+        history = [{"epoch_seconds": value} for value in (90, 120, 100)]
+        io = [{"serialization_seconds": seconds} for seconds in (6, 10, 8)]
+        self.assertEqual(epoch_time_required(history, io), 108)
+        self.assertTrue(epoch_fits(1000, history, io, now=891))
+        self.assertFalse(epoch_fits(1000, history, io, now=892))
+
+    def test_kaggle_estimates_do_not_block_actual_epoch_start_and_partial_epoch_is_discarded(self):
+        estimates = [53184.486894, 3955.530980, 16595.110305, 12072.933691,
+                     396480.055325, 2423.254955, 2762.599246]
+        settings = {mid: settings_for(mid) for mid in MODELS}
+        statuses = {mid: {"model_id": mid, "status": "pending", "completed_epochs": 0} for mid in MODELS}
+        model = torch.nn.Conv2d(4, 4, 1)
+        probes = {mid: {"status": "PASS", "epoch_estimate_seconds": estimate,
+                        "parameter_layout": parameter_layout(model.state_dict())}
+                  for mid, estimate in zip(MODELS, estimates, strict=True)}
+        clock = 241.6
+        deadline = 8 * 3600 - 30 * 60
+
+        class Loader:
+            _iterator = None
+
+            def __iter__(self):
+                nonlocal clock
+                clock = deadline + 1
+                yield None, None
+
+        logs = StringIO()
+        with (TemporaryDirectory() as scratch, redirect_stdout(logs),
+              patch("experiments.require_kaggle"), patch("baseline.require_kaggle"),
+              patch("experiments.perf_counter", side_effect=lambda: clock),
+              patch("baseline.perf_counter", side_effect=lambda: clock),
+              patch("experiments.cache_hashes", return_value={}), patch("baseline.cache_hashes", return_value={}),
+              patch("baseline.torch.cuda.is_available", return_value=True),
+              patch("baseline.torch.cuda.reset_peak_memory_stats"), patch("baseline.torch.amp.GradScaler"),
+              patch("baseline.torch.optim.Adam"),
+              patch("baseline.build_model", return_value=model), patch.object(model, "to", return_value=model),
+              patch("baseline.training_shape", return_value=(16, 16)), patch("baseline.configure_epoch"),
+              patch("baseline.compatibility", return_value="b" * 64),
+              patch("baseline.model_loader", return_value=(Loader(), [])), patch("baseline.commit_generation") as commit):
+            root = Path(scratch)
+            rows = run_experiments(root, {"training": root}, {"training": {}}, settings, probes, statuses,
+                                   revision="a" * 64, environment={}, device="cuda", deadline=deadline)
+            self.assertIn("stop_reason", rows[0], logs.getvalue())
+            report = json.loads((root / "unet2d/training.json").read_text())
+            self.assertEqual(report["history"], [])
+            self.assertFalse((root / "checkpoints/unet2d/current.json").exists())
+        commit.assert_not_called()
+        self.assertEqual(rows[0]["status"], "failed")
+        self.assertIn("53184.5s is advisory", logs.getvalue())
+        self.assertIn("unet2d: epoch 1/20 started", logs.getvalue())
+        self.assertIn("epoch 1 discarded", logs.getvalue())
+        self.assertIn("No epoch has been committed", logs.getvalue())
 
     def test_committed_resume_accepts_new_git_sha_and_explicit_epoch_extension(self):
         with TemporaryDirectory() as temp:
@@ -256,7 +350,7 @@ class ReliabilityTests(TestCase):
                 commit_generation(local, fixture, None)
             options = {mid: settings_for(mid, epochs=2) for mid in MODELS}
             options["unetpp2d"] = done["settings"]
-            deadline = perf_counter() + 60
+            deadline = perf_counter() + 600
 
             def probe(mid, settings, directories, manifests, device, row, *, deadline):
                 row.update(epoch_estimate_seconds=1, parameter_layout=parameter_layout(partial["model"]))
@@ -332,7 +426,9 @@ class ReliabilityTests(TestCase):
                                        environment={}, device="cuda", deadline=deadline)
             preflight.assert_not_called()
             train.assert_not_called()
-            self.assertTrue(all(row["status"] == "pending" for row in rows))
+            self.assertEqual(rows[0]["status"], "failed")
+            self.assertIn("Runtime reserve reached", rows[0]["stop_reason"])
+            self.assertTrue(all(row["status"] == "pending" for row in rows[1:]))
 
     def test_comparison_and_held_out_evaluation_pick_namespace_best(self):
         with TemporaryDirectory() as temp:
