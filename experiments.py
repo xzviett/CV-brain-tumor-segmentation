@@ -14,7 +14,7 @@ from baseline import (
 from checkpoints import EXPERIMENT, SCHEMA, checkpoint_paths, compatibility, parameter_layout, read_generation
 from config import DatasetError
 from dataloader import require_kaggle
-from kaggle_checkpoints import KaggleCheckpoints
+from kaggle_checkpoints import KaggleCheckpoints, PersistenceBudgetStop
 from models.segmentation import MODELS
 
 
@@ -111,7 +111,8 @@ def record_training(status, report, local, marker):
                       verified_remote_ref=receipt["remote_ref"] if verified else receipt.get("last_verified_ref"))
 
 
-def prepare_experiments(root, directories, manifests, settings, *, environment, device, deadline, remote=None):
+def prepare_experiments(root, directories, manifests, settings, *, environment, device, deadline, remote=None,
+                        remote_error=None):
     """Recover the unified run and probe real loader batches and GPU execution for pending models."""
     require_kaggle()
     hashes = cache_hashes(directories)
@@ -127,7 +128,10 @@ def prepare_experiments(root, directories, manifests, settings, *, environment, 
             continue
         print(f"{mid}: checking checkpoint and preflight", flush=True)
         marker, state = None, None
+        operation = "checkpoint discovery"
         try:
+            if remote_error:
+                raise remote_error
             admission = dict(settings=options, environment=environment)
 
             def admit(path):
@@ -156,15 +160,20 @@ def prepare_experiments(root, directories, manifests, settings, *, environment, 
                     continue
             if perf_counter() >= deadline:
                 raise BudgetStop
+            operation = "GPU preflight"
             gpu_preflight(mid, options, directories, manifests, device, row, deadline=deadline)
             if state is not None and parameter_layout(state["model"]) != row["parameter_layout"]:
                 raise DatasetError("Resumable model layout differs from the preflight model")
             row["status"] = "PASS"
-        except BudgetStop:
+        except (BudgetStop, PersistenceBudgetStop):
             row.update(status="NOT_RUN", reason="Runtime reserve reached")
         except RUN_ERRORS as exc:
-            row.update(status="FAIL", reason=str(exc))
-            statuses[mid].update(status="failed", error=str(exc))
+            ref = KaggleCheckpoints.ref(mid) if operation == "checkpoint discovery" and (remote or remote_error) else None
+            subject = f" ({ref})" if ref and ref not in str(exc) else ""
+            error = f"{operation}{subject}: {exc}"
+            print(f"{mid}: {error}", flush=True)
+            row.update(status="FAIL", reason=str(exc), operation=operation)
+            statuses[mid].update(status="failed", error=error)
         finally:
             state = None
             gc.collect()

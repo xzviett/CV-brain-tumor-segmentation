@@ -20,8 +20,43 @@ from models.segmentation import MODELS
 
 OWNER = "viettranxuan"
 
+# Kaggle CLI 2.2.6 retries version commit RPCs. Leave file-transfer retries enabled.
+_SUBMIT_ONCE = """
+import os
+import sys
+sys.argv[0] = "kaggle"
+from kaggle.cli import api, main
+from requests.exceptions import HTTPError
+retry = api.with_retry
+status = api.dataset_status
+
+def create_status(ref):
+    result = status(ref)
+    # The CLI create guard handles a missing slug only when the status call raises.
+    if result in ("not_found", "notfound"):
+        raise HTTPError()
+    return result
+
+def submit_retry(func, **kwargs):
+    if func.__name__ in ("create_dataset", "create_dataset_version", "create_dataset_version_by_id"):
+        kwargs["max_retries"] = 1
+    return retry(func, **kwargs)
+
+if (api.get_config_value("username") != os.environ["BRATS_KAGGLE_OWNER"]
+        or api.get_config_value("auth_method") != "ACCESS_TOKEN"):
+    sys.exit("Authentication required to call the Kaggle API.")
+api.with_retry = submit_retry
+if sys.argv[3] == "create":
+    api.dataset_status = create_status
+main()
+"""
+
 
 class PersistenceError(OSError):
+    pass
+
+
+class PersistenceBudgetStop(PersistenceError):
     pass
 
 
@@ -30,25 +65,41 @@ class DamagedBackup(PersistenceError):
 
 
 class KaggleError(PersistenceError):
-    def __init__(self, action, status=None, *, ambiguous=False):
-        super().__init__(f"Kaggle {action} failed" + (f" (HTTP {status})" if status else ""))
+    def __init__(self, action, status=None, *, ambiguous=False, ref=None):
+        subject = f" for {ref}" if ref else ""
+        http = f" (HTTP {status})" if status else ""
+        hint = {
+            401: "Check that KAGGLE_API_TOKEN is valid and granted to this notebook.",
+            403: f"Check that KAGGLE_API_TOKEN belongs to {OWNER} and permits private dataset access.",
+            404: "Check that the dataset version or file exists.",
+        }.get(status, "Check Kaggle API availability and retry the notebook." if ambiguous or status else "")
+        super().__init__(f"Kaggle {action} failed{subject}{http}." + (f" {hint}" if hint else ""))
+        self.action = action
         self.status = status
         self.ambiguous = ambiguous
 
 
 def _cli(token, *args, timeout=None):
+    command = args if args[0] == "config" else ("datasets", *args)
+    submit = args[0] in ("create", "version")
+    launcher = [sys.executable, "-c", _SUBMIT_ONCE] if submit else ["kaggle"]
     try:
-        result = subprocess.run(["kaggle", "datasets", *args],
-                                env={**os.environ, "KAGGLE_API_TOKEN": token},
+        result = subprocess.run([*launcher, "-W", *command],
+                                env={**os.environ, "KAGGLE_API_TOKEN": token, "BRATS_KAGGLE_OWNER": OWNER},
+                                stdin=subprocess.DEVNULL,
                                 capture_output=True, text=True, encoding="utf-8", errors="replace",
-                                timeout=timeout or (600 if args[0] in ("create", "version") else 180))
+                                timeout=timeout or (600 if submit else 180))
     except subprocess.TimeoutExpired:
         raise KaggleError(args[0], ambiguous=True) from None
     if result.returncode:
         message = result.stderr + "\n" + result.stdout
-        status = re.search(r"\b(401|403|404|409|429|5\d\d)\b(?=\s*(?:Client Error|Server Error|:|Forbidden|Not Found|Conflict|Too Many|$))",
-                           message, re.MULTILINE)
-        raise KaggleError(args[0], int(status[1]) if status else None, ambiguous=not status)
+        status = re.search(r"(?im)(?:^\s*(?:\(|HTTP\s+)?|\bHTTP\s+)(401|403|404|409|429|5\d\d)\b",
+                           message)
+        # CLI 2.2.6 prints authentication help instead of the HTTP 401 response.
+        code = int(status[1]) if status else None
+        if code is None and "Authentication required to call the Kaggle API." in message:
+            code = 401
+        raise KaggleError(args[0], code, ambiguous=code is None)
     return result.stdout
 
 
@@ -70,9 +121,14 @@ def checkpoint_store(*, deadline=None):
     if installed != Version("2.2.6"):
         remaining = deadline - perf_counter() if deadline is not None else 600
         if remaining <= 0:
-            raise PersistenceError("Session budget expired before installing the Kaggle CLI")
-        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "kaggle==2.2.6"],
-                       check=True, timeout=min(remaining, 600))
+            raise PersistenceBudgetStop("Session budget expired before installing the Kaggle CLI")
+        try:
+            subprocess.run([sys.executable, "-m", "pip", "install", "-q", "kaggle==2.2.6"],
+                           check=True, timeout=min(remaining, 600))
+        except (OSError, subprocess.SubprocessError):
+            if deadline is not None and perf_counter() >= deadline:
+                raise PersistenceBudgetStop("Session budget expired installing the Kaggle CLI") from None
+            raise PersistenceError("Could not install Kaggle CLI 2.2.6. Check Kaggle Internet access.") from None
     return KaggleCheckpoints(token)
 
 
@@ -80,16 +136,17 @@ class KaggleCheckpoints:
     def __init__(self, token):
         self.token = token
         self.deadline = None
+        self.owner_verified = False
 
     def command(self, *args):
         remaining = self.deadline - perf_counter() if self.deadline is not None else float("inf")
         if remaining <= 0:
-            raise PersistenceError("Session budget expired during checkpoint persistence")
+            raise PersistenceBudgetStop("Session budget expired during checkpoint persistence")
         return _cli(self.token, *args, timeout=min(remaining, 600 if args[0] in ("create", "version") else 180))
 
     def pause(self, seconds):
         if self.deadline is not None and perf_counter() + seconds >= self.deadline:
-            raise PersistenceError("Session budget expired before the next checkpoint retry")
+            raise PersistenceBudgetStop("Session budget expired before the next checkpoint retry")
         sleep(seconds)
 
     @staticmethod
@@ -107,38 +164,119 @@ class KaggleCheckpoints:
                     raise
                 self.pause(2**attempt * 2)
 
+    def owner_has_dataset(self, ref):
+        """Look for an exact ref in all pages of the authenticated owner's private inventory."""
+        seen = set()
+        page = None
+        while True:
+            args = ("list", "--mine", "--format", "json(ref)")
+            if page is not None:
+                args += ("--page-token", page)
+            try:
+                output = self.read(*args).strip()
+            except KaggleError as exc:
+                raise KaggleError("list --mine", exc.status, ambiguous=exc.ambiguous, ref=ref) from None
+            page = None
+            if output.startswith("Next Page Token = "):
+                header, _, output = output.partition("\n")
+                page = header.removeprefix("Next Page Token = ").strip()
+                if not page or page in seen:
+                    raise PersistenceError(f"{ref}: Kaggle owner listing returned an invalid page token")
+                seen.add(page)
+            if output.strip() == "No datasets found":
+                entries = []
+            else:
+                try:
+                    entries = json.loads(output)
+                    if not isinstance(entries, list) or any(not isinstance(item.get("ref"), str) for item in entries):
+                        raise ValueError
+                except (ValueError, AttributeError):
+                    raise PersistenceError(f"{ref}: Kaggle owner listing returned an invalid response") from None
+            if any(item["ref"] == ref for item in entries):
+                return True
+            if page is None:
+                return False
+
     def status(self, ref):
+        if not self.owner_verified:
+            try:
+                config = self.read("config", "view")
+            except KaggleError as exc:
+                raise KaggleError("authentication (config view)", exc.status, ambiguous=exc.ambiguous, ref=ref) from None
+            if not (re.search(rf"(?m)^- username: {OWNER}\s*$", config)
+                    and re.search(r"(?m)^- auth_method: ACCESS_TOKEN\s*$", config)):
+                raise PersistenceError(f"{ref}: authentication requires KAGGLE_API_TOKEN from Kaggle owner {OWNER}")
+            self.owner_verified = True
+
+        denied = None
         try:
-            status = json.loads(self.read("status", ref, "--format", "json"))
+            data = json.loads(self.read("status", ref, "--format", "json"))
+            name, version = data["status"], data["current_version_number"]
         except KaggleError as exc:
-            if exc.status == 404:
-                return "missing", 0
-            raise
-        name, version = status["status"], int(status.get("current_version_number") or 0)
-        return ("missing", 0) if name in ("not_found", "notfound") and not version else (name, version)
+            if exc.status not in (403, 404):
+                raise KaggleError("status", exc.status, ambiguous=exc.ambiguous, ref=ref) from None
+            denied = exc.status
+        except (ValueError, KeyError, TypeError):
+            raise PersistenceError(f"{ref}: Kaggle status returned an invalid response") from None
+        else:
+            if not isinstance(name, str) or (version is not None and (type(version) is not int or version < 0)):
+                raise PersistenceError(f"{ref}: Kaggle status returned invalid version metadata")
+            if name == "ready" and not version:
+                raise PersistenceError(f"{ref}: Kaggle reported ready without a current version")
+            if name not in ("not_found", "notfound") or version:
+                return name, version or 0
+
+        # An absent slug can return 403. Only an authenticated owner listing can confirm absence.
+        if not self.owner_has_dataset(ref):
+            return "missing", 0
+        if denied:
+            raise KaggleError("status for dataset present in owner inventory", denied, ref=ref)
+        raise PersistenceError(f"{ref}: Kaggle status disagrees with the owner inventory. Retry the notebook.")
 
     def private(self, ref, directory):
-        self.read("metadata", ref, "-p", str(directory))
+        try:
+            self.read("metadata", ref, "-p", str(directory))
+        except KaggleError as exc:
+            raise KaggleError("metadata (privacy check)", exc.status, ambiguous=exc.ambiguous, ref=ref) from None
         path = directory / "dataset-metadata.json"
         metadata = json.loads(path.read_text(encoding="utf-8"))
         if metadata.get("isPrivate") is not True:
             raise PersistenceError(f"{ref}: destination privacy could not be confirmed")
 
     def download(self, immutable_ref, name, directory):
-        self.read("download", immutable_ref, "-f", name, "--unzip", "--force", "-q", "-p", str(directory))
+        try:
+            self.read("download", immutable_ref, "-f", name, "--unzip", "--force", "-q", "-p", str(directory))
+        except KaggleError as exc:
+            raise KaggleError("download (verification)", exc.status, ambiguous=exc.ambiguous, ref=immutable_ref) from None
         return directory / name
 
     def wait(self, ref, target):
+        previous_deadline = self.deadline
         expires = perf_counter() + 240
-        while True:
-            status, observed = self.status(ref)
-            if status == "ready" and observed == target:
-                return
-            if observed > target or status not in ("ready", "pending", "processing", "creating", "missing"):
-                raise PersistenceError(f"{ref}: unexpected version or dataset status ({observed}, {status})")
-            if perf_counter() >= expires:
-                raise PersistenceError(f"{ref}: version {target} did not become ready")
-            self.pause(10)
+        self.deadline = min(expires, previous_deadline) if previous_deadline is not None else expires
+        denied = None
+        try:
+            while True:
+                try:
+                    status, observed = self.status(ref)
+                    denied = None
+                except KaggleError as exc:
+                    if target != 1 or exc.status not in (403, 404) or not exc.action.startswith("status"):
+                        raise
+                    # The first version can become listable before its status endpoint is readable.
+                    denied = exc
+                else:
+                    if status == "ready" and observed == target:
+                        return
+                    if observed > target or status not in ("ready", "pending", "processing", "creating", "missing"):
+                        raise PersistenceError(f"{ref}: unexpected version or dataset status ({observed}, {status})")
+                self.pause(10)
+        except PersistenceBudgetStop:
+            reason = f" Last status check: {denied}" if denied else ""
+            raise PersistenceError(f"{ref}: could not verify readiness of version {target} before the deadline."
+                                   f"{reason} Check Kaggle and rerun to recover.") from None
+        finally:
+            self.deadline = previous_deadline
 
     @staticmethod
     def record_attempt(receipt, status, ref, epoch):
@@ -206,18 +344,21 @@ class KaggleCheckpoints:
             self.record_attempt(receipt, "upload_requested", immutable, marker["epoch"])
             print(f"{marker['model_id']}: remote upload requested for epoch {marker['epoch']}", flush=True)
             args = ["create"] if not current else ["version", "-m", f"Checkpoint epoch {marker['epoch']}"]
-            for attempt in range(3):
-                try:
-                    self.command(*args, "-p", str(staging), "-r", "skip", "-t", "-q")
-                    break
-                except KaggleError as exc:
-                    if exc.status != 429 or attempt == 2:
-                        # An ambiguous submission may already have created a version. Reconcile, never replay it.
-                        if exc.ambiguous or exc.status in (409, 500, 502, 503, 504):
-                            break
-                        raise
-                    self.pause(2**attempt * 2)
-            self.wait(ref, target)
+            submission_error = None
+            try:
+                self.command(*args, "-p", str(staging), "-r", "skip", "-t", "-q")
+            except KaggleError as exc:
+                error = KaggleError(args[0], exc.status, ambiguous=exc.ambiguous, ref=immutable)
+                if not exc.ambiguous and exc.status not in (409, 429, 500, 502, 503, 504):
+                    raise error from None
+                # A submission may already have created a version. Reconcile without replaying it.
+                submission_error = error
+            try:
+                self.wait(ref, target)
+            except PersistenceError as exc:
+                if submission_error:
+                    raise PersistenceError(f"{submission_error} Reconciliation failed. {exc}") from None
+                raise
             return self._verify(directory, receipt, staging, payload, started)
 
     def _verify(self, directory, receipt, staging, payload, started):
@@ -276,7 +417,12 @@ class KaggleCheckpoints:
                     atomic_json(directory / "current.json", marker)
                     admit(directory)
                     install_generation(directory, destination, marker)
-                except (ValueError, KeyError, TypeError, RuntimeError, UnpicklingError, EOFError, KaggleError) as exc:
+                except KaggleError as exc:
+                    if exc.status != 404:
+                        raise
+                    failures.append(str(exc))
+                    continue
+                except (ValueError, KeyError, TypeError, RuntimeError, UnpicklingError, EOFError) as exc:
                     failures.append(str(exc))
                     continue
                 # Prior upload timing is unknown if the recovery receipt was not retained.

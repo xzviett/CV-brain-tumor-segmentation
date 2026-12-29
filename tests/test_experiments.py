@@ -2,6 +2,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import perf_counter
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -116,6 +117,28 @@ class ExperimentTests(TestCase):
             write_report(root, "tiny", {"epoch": 1}, [{"epoch": 1}])
             write_report(root, "tiny", {"epoch": 2}, [{"epoch": 1}, {"epoch": 2, "dice": 0.5}])
             self.assertIn("2,0.5", (root / "tiny.csv").read_text())
+
+    def test_notebook_reports_before_propagating_failed_execution(self):
+        folder = Path(__file__).resolve().parents[1] / "notebooks"
+        document = json.loads((folder / "04_baseline_training.ipynb").read_text(encoding="utf8"))
+        summary = next(c for c in document["cells"] if c["id"] == "summary")
+        code = compile("".join(summary["source"]), "notebook 04 summary cell", "exec")
+        for model_status, session_status in (("failed", "failed"), ("interrupted", "incomplete"), ("completed", "completed")):
+            with self.subTest(model_status=model_status), TemporaryDirectory() as temp:
+                root = Path(temp)
+                scope = {
+                    "rows": [{"model_id": "unet2d", "status": model_status}], "EXPERIMENT": "test",
+                    "revision": "a" * 64, "HOURS": 8, "SAFETY_MINUTES": 30, "root": root,
+                    "json": json, "perf_counter": perf_counter, "STARTED": perf_counter(), "print": lambda *_: None,
+                }
+                if model_status == "failed":
+                    with self.assertRaisesRegex(RuntimeError, "failed for unet2d"):
+                        exec(code, scope)
+                else:
+                    exec(code, scope)
+                report = json.loads((root / "session.json").read_text())
+                self.assertEqual(report["status"], session_status)
+                self.assertEqual(report["another_run_required"], model_status != "completed")
 
     def test_historical_results_are_preserved(self):
         root = Path(__file__).resolve().parents[1] / "results/historical_unet2d"

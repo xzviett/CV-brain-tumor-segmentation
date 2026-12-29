@@ -1,7 +1,12 @@
+from contextlib import redirect_stdout
+from io import StringIO
 import json
+import os
 from pathlib import Path
+import sys
 from tempfile import TemporaryDirectory
 from time import perf_counter
+from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import MagicMock, patch
 
@@ -11,7 +16,7 @@ from baseline import epoch_fits, estimate_epoch
 from checkpoints import EXPERIMENT, SCHEMA, checkpoint_paths, commit_generation, compatibility, parameter_layout, read_generation
 from config import DatasetError
 from experiments import compare_models, prepare_experiments, read_checkpoint_pair, resolve_checkpoint, run_experiments, settings_for
-from kaggle_checkpoints import KaggleCheckpoints, KaggleError, PersistenceError
+from kaggle_checkpoints import OWNER, KaggleCheckpoints, KaggleError, PersistenceError, _cli
 from models.segmentation import MODELS
 
 
@@ -129,10 +134,19 @@ class ReliabilityTests(TestCase):
                 if mid == "swinunetr3d":
                     raise DatasetError("fixture incompatible GPU")
                 row.update(epoch_estimate_seconds=1, parameter_layout=[])
-            remote = MagicMock()
-            remote.recover.return_value = False
+            remote = KaggleCheckpoints("mock-secret")
+            def fresh(*args):
+                if args == ("config", "view"):
+                    return f"- username: {OWNER}\n- auth_method: ACCESS_TOKEN"
+                if args[0] == "status":
+                    raise KaggleError("status", 403)
+                if args == ("list", "--mine", "--format", "json(ref)"):
+                    return "No datasets found"
+                raise AssertionError(args)
             deadline = perf_counter() + 30
+            logs = StringIO()
             with (patch("experiments.require_kaggle"), patch("experiments.cache_hashes", return_value={}),
+                  patch.object(remote, "command", side_effect=fresh) as cli, redirect_stdout(logs),
                   patch("experiments.gpu_preflight", side_effect=check) as preflight,
                   patch("experiments.torch.cuda.empty_cache") as cleanup, patch("experiments.train") as train):
                 probes, statuses = prepare_experiments(
@@ -140,13 +154,96 @@ class ReliabilityTests(TestCase):
                 rows = run_experiments(root, {}, {}, options, probes, statuses, revision="a" * 64,
                                        environment={}, device="cuda", deadline=deadline, remote=remote)
             self.assertEqual([call.args[0] for call in preflight.call_args_list], list(MODELS))
-            self.assertEqual([call.args[0] for call in remote.recover.call_args_list], list(MODELS))
+            self.assertEqual([call.args[1] for call in cli.call_args_list if call.args[0] == "status"],
+                             [remote.ref(mid) for mid in MODELS])
             self.assertEqual(cleanup.call_count, 7)
             train.assert_not_called()
             self.assertEqual(rows[-1]["status"], "failed")
             self.assertTrue((root / "comparison.csv").is_file())
             saved = json.loads((root / "preflight.json").read_text())["models"]
             self.assertEqual(saved[-1]["reason"], "fixture incompatible GPU")
+            self.assertIn("swinunetr3d: GPU preflight: fixture incompatible GPU", logs.getvalue())
+
+    def test_discovery_distinguishes_paginated_existing_dataset_and_authorization_errors(self):
+        store = KaggleCheckpoints("mock-secret")
+        ref = store.ref("unet2d")
+        config = f"- username: {OWNER}\n- auth_method: ACCESS_TOKEN"
+        with patch.object(store, "command", side_effect=[
+                config, KaggleError("status", 403),
+                f'Next Page Token = page-2\n[{{"ref": "{OWNER}/unrelated"}}]',
+                json.dumps([{"ref": ref}]),
+        ]) as command:
+            with self.assertRaisesRegex(KaggleError, "owner inventory.*HTTP 403"):
+                store.status(ref)
+        self.assertEqual(command.call_args.args, ("list", "--mine", "--format", "json(ref)", "--page-token", "page-2"))
+        for http in (401, 403):
+            with patch.object(store, "command", side_effect=[KaggleError("status", 403), KaggleError("list", http)]):
+                with self.assertRaisesRegex(KaggleError, rf"list --mine.*{ref}.*HTTP {http}"):
+                    store.status(ref)
+        for wrong_config in ("- username: someone-else\n- auth_method: ACCESS_TOKEN",
+                             f"- username: {OWNER}\n- auth_method: OAUTH"):
+            invalid = KaggleCheckpoints("invalid-secret")
+            with patch.object(invalid, "command", return_value=wrong_config) as cli:
+                with self.assertRaisesRegex(PersistenceError, f"authentication requires.*{OWNER}"):
+                    invalid.status(ref)
+            cli.assert_called_once_with("config", "view")
+
+    def test_checkpoint_auth_failure_is_logged_for_each_model_before_gpu_preflight(self):
+        store = KaggleCheckpoints("mock-secret")
+        options = {mid: settings_for(mid) for mid in MODELS}
+        logs = StringIO()
+        with (TemporaryDirectory() as temp, redirect_stdout(logs),
+              patch("experiments.require_kaggle"), patch("experiments.cache_hashes", return_value={}),
+              patch("experiments.gpu_preflight") as gpu, patch("experiments.gc.collect"),
+              patch.object(store, "command", side_effect=KaggleError("config", 401))):
+            probes, statuses = prepare_experiments(Path(temp), {}, {}, options, environment={}, device="cuda",
+                                                   deadline=perf_counter() + 10, remote=store)
+        gpu.assert_not_called()
+        self.assertNotIn("mock-secret", logs.getvalue())
+        for mid in MODELS:
+            self.assertIn(f"{mid}: checkpoint discovery:", logs.getvalue())
+            self.assertIn(f"{store.ref(mid)} (HTTP 401)", logs.getvalue())
+            self.assertEqual(probes[mid]["operation"], "checkpoint discovery")
+            self.assertEqual(statuses[mid]["status"], "failed")
+
+    def test_cli_auth_and_status_errors_never_echo_output_or_the_token(self):
+        for response, code in (("403 Client Error: mock-secret", 403),
+                               ("Authentication required to call the Kaggle API.\nmock-secret", 401)):
+            with patch("kaggle_checkpoints.subprocess.run", return_value=MagicMock(
+                    returncode=1, stdout=response, stderr="")) as cli:
+                with self.assertRaises(KaggleError) as raised:
+                    _cli("mock-secret", "status", KaggleCheckpoints.ref("unet2d"), "--format", "json")
+            self.assertEqual(raised.exception.status, code)
+            self.assertNotIn("mock-secret", str(raised.exception))
+            self.assertNotIn("mock-secret", cli.call_args.args[0])
+
+    def test_pinned_cli_retries_file_transfers_but_submits_the_version_once(self):
+        class HTTPError(Exception):
+            pass
+
+        cli = SimpleNamespace(
+            api=SimpleNamespace(
+                with_retry=MagicMock(), dataset_status=MagicMock(return_value="notfound"),
+                get_config_value={"username": OWNER, "auth_method": "ACCESS_TOKEN"}.get,
+            ),
+            main=MagicMock(),
+        )
+        original_retry = cli.api.with_retry
+        with patch("kaggle_checkpoints.subprocess.run", return_value=MagicMock(returncode=0, stdout="")) as run:
+            _cli("mock-secret", "create", "-q")
+        argv = run.call_args.args[0]
+        modules = {"kaggle.cli": cli, "requests.exceptions": SimpleNamespace(HTTPError=HTTPError)}
+        with (patch.dict(sys.modules, modules), patch.object(sys, "argv", ["-c", *argv[3:]]),
+              patch.dict(os.environ, {"BRATS_KAGGLE_OWNER": OWNER})):
+            exec(argv[2], {})
+        cli.main.assert_called_once_with()
+        for name in ("create_dataset", "create_dataset_version", "upload_dataset_file"):
+            method = MagicMock(__name__=name)
+            cli.api.with_retry(method)
+            expected = {} if name == "upload_dataset_file" else {"max_retries": 1}
+            original_retry.assert_called_with(method, **expected)
+        with self.assertRaises(HTTPError):
+            cli.api.dataset_status("missing")
 
     def test_completed_skip_incomplete_resume_and_fresh_models_train_in_order(self):
         with TemporaryDirectory() as temp:
@@ -277,14 +374,23 @@ class ReliabilityTests(TestCase):
         uploads = []
         private = True
         corrupt = False
+        first_polls = iter(("hidden", "listed", "ready"))
         with TemporaryDirectory() as temp:
             root = Path(temp)
             first = commit_generation(root, state(1, 1, model_id="unet2d"), None)
             def fake(*args):
+                nonlocal visible
                 action = args[0]
+                if action == "config":
+                    return f"- username: {OWNER}\n- auth_method: ACCESS_TOKEN"
+                if action == "list":
+                    return json.dumps([{"ref": store.ref("unet2d")}]) if visible else "No datasets found"
                 if action == "status":
-                    return json.dumps({"status": "ready" if versions else "not_found",
-                                       "current_version_number": len(versions)})
+                    ready = next(first_polls, "ready") if versions else "hidden"
+                    visible = ready != "hidden"
+                    if ready != "ready":
+                        raise KaggleError("status", 403)
+                    return json.dumps({"status": "ready", "current_version_number": len(versions)})
                 if action == "metadata":
                     Path(args[-1], "dataset-metadata.json").write_text(json.dumps({"isPrivate": private}))
                 if action in ("create", "version"):
@@ -294,6 +400,9 @@ class ReliabilityTests(TestCase):
                     self.assertNotIn("--delete-old-versions", args)
                     self.assertFalse(any("mri" in path.name for path in folder.iterdir()))
                     versions[len(versions) + 1] = {p.name: p.read_bytes() for p in folder.iterdir()}
+                    if action == "create":
+                        self.assertIs(json.loads((folder / "dataset-metadata.json").read_text())["isPrivate"], True)
+                        raise KaggleError("create", 503, ambiguous=True)
                 if action == "download":
                     version = int(args[1].rsplit("/", 1)[1])
                     name = args[3]
@@ -302,13 +411,15 @@ class ReliabilityTests(TestCase):
                         content = b"damaged"
                     Path(args[-1], name).write_bytes(content)
 
-            with patch.object(store, "command", side_effect=fake):
+            visible = False
+            with patch.object(store, "command", side_effect=fake), patch.object(store, "pause") as poll:
                 private = False
                 with self.assertRaisesRegex(PersistenceError, "privacy"):
                     store.backup(root, first, root)
                 with self.assertRaisesRegex(PersistenceError, "privacy"):
                     store.backup(root, first, root)
                 self.assertEqual(len(uploads), 1)
+                self.assertEqual(poll.call_count, 2)
                 private = True
                 self.assertEqual(store.backup(root, first, root)["status"], "verified")
                 self.assertEqual(len(uploads), 1)
