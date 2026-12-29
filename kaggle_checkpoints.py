@@ -12,9 +12,10 @@ import sys
 from tempfile import TemporaryDirectory
 from time import perf_counter, sleep
 
-from checkpoints import atomic_json, file_entry, install_generation, validate_marker, verify_file
+from checkpoints import EXPERIMENT, atomic_json, file_entry, install_generation, validate_marker, verify_file
 from config import DatasetError
 from dataloader import require_kaggle
+from models.segmentation import MODELS
 
 
 OWNER = "viettranxuan"
@@ -51,7 +52,7 @@ def _cli(token, *args, timeout=None):
     return result.stdout
 
 
-def checkpoint_store(*, required=True):
+def checkpoint_store(*, deadline=None):
     require_kaggle()
     from kaggle_secrets import UserSecretsClient
     from packaging.version import Version
@@ -61,15 +62,17 @@ def checkpoint_store(*, required=True):
     except Exception:
         token = None
     if not token:
-        if required:
-            raise PersistenceError("Grant this notebook access to Kaggle Secret KAGGLE_API_TOKEN")
-        return None
+        raise PersistenceError("Grant this notebook access to Kaggle Secret KAGGLE_API_TOKEN")
     try:
         installed = Version(version("kaggle"))
     except PackageNotFoundError:
         installed = None
     if installed != Version("2.2.6"):
-        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "kaggle==2.2.6"], check=True)
+        remaining = deadline - perf_counter() if deadline is not None else 600
+        if remaining <= 0:
+            raise PersistenceError("Session budget expired before installing the Kaggle CLI")
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "kaggle==2.2.6"],
+                       check=True, timeout=min(remaining, 600))
     return KaggleCheckpoints(token)
 
 
@@ -91,9 +94,9 @@ class KaggleCheckpoints:
 
     @staticmethod
     def ref(model_id):
-        if not re.fullmatch(r"[a-z0-9]+", model_id) or model_id == "unet2d":
-            raise DatasetError("Historical U-Net 2D is outside remote checkpoint persistence")
-        return f"{OWNER}/brats-checkpoint-{model_id}"
+        if model_id not in MODELS:
+            raise DatasetError(f"Unknown checkpoint model: {model_id}")
+        return f"{OWNER}/{EXPERIMENT}-{model_id}"
 
     def read(self, *args):
         for attempt in range(3):
@@ -146,6 +149,7 @@ class KaggleCheckpoints:
                               "last_verified_ref": verified_ref, "last_verified_epoch": verified_epoch})
 
     def backup(self, directory, marker, reports):
+        """Publish one generation privately and return a receipt after pinned byte verification."""
         ref = self.ref(marker["model_id"])
         started = perf_counter()
         receipt = directory / "remote-backup.json"
@@ -165,10 +169,9 @@ class KaggleCheckpoints:
                 if (previous.get("remote_ref") != f"{ref}/{current}"
                         or previous["model_id"] != marker["model_id"]
                         or previous["compatibility"] != marker["compatibility"]
-                        or previous["cache_manifests"] != marker["cache_manifests"]
-                        or previous["epoch"] > marker["epoch"]):
+                        or previous["cache_manifests"] != marker["cache_manifests"]):
                     raise PersistenceError(f"{ref}: existing private backup has incompatible provenance")
-                if previous["epoch"] == marker["epoch"]:
+                if previous["epoch"] >= marker["epoch"]:
                     same = previous["files"] == marker["files"]
                     try:
                         verified = self._verify(directory, receipt if same else staging / "other-receipt.json",
@@ -177,7 +180,7 @@ class KaggleCheckpoints:
                         pass  # Repair a demonstrably corrupt version without deleting the old versions.
                     else:
                         if not same:
-                            raise PersistenceError(f"{ref}: an independent checkpoint already exists for this epoch")
+                            raise PersistenceError(f"{ref}: an independent checkpoint already exists at this or a later epoch")
                         return verified
 
             entries = {entry["name"]: entry for entry in marker["files"].values()}
@@ -196,7 +199,7 @@ class KaggleCheckpoints:
                         if (staging / name).is_file()]}
             atomic_json(staging / "recovery.json", payload)
             atomic_json(staging / "dataset-metadata.json", {
-                "id": ref, "title": f"BraTS recovery {marker['model_id']}",
+                "id": ref, "title": f"BraTS2020 comparison v1 {marker['model_id']}",
                 "licenses": [{"name": "other"}], "isPrivate": True,
                 "description": "Private BraTS2020 model checkpoint recovery. Subject to source data-use terms.",
             })
@@ -240,6 +243,7 @@ class KaggleCheckpoints:
         return state
 
     def recover(self, model_id, minimum_epoch, destination, admit, reports=None):
+        """Install the newest verified compatible generation from the two latest dataset versions."""
         ref = self.ref(model_id)
         status, version = self.status(ref)
         if status == "missing":

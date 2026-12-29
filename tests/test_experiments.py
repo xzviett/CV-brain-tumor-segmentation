@@ -1,5 +1,4 @@
-from contextlib import redirect_stdout
-from io import StringIO
+from hashlib import sha256
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -9,10 +8,9 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from baseline import BASELINE, predict_patient, segmentation_loss, write_report
-from config import DatasetError
+from baseline import predict_patient, segmentation_loss, write_report
 from dataloader import VolumePatches
-from experiments import historical_report, read_checkpoint_pair, run_experiments, settings_for
+from experiments import settings_for
 from models.segmentation import MODELS, build_model, padded_shape
 
 
@@ -102,84 +100,53 @@ class ExperimentTests(TestCase):
             self.assertTrue(np.all(restored[1:, 1:, 1:] == 4))
             self.assertFalse(restored[:, :, 0].any())
 
-    def test_padding_and_checkpoint_legacy_and_strict_provenance(self):
+
+    def test_common_defaults_and_explicit_overrides(self):
         self.assertEqual(padded_shape((176, 208), 32, (176, 208)), (192, 224))
-        self.assertEqual(settings_for("unet2d")["workers"], 4)
-        self.assertEqual(settings_for("unet3d")["workers"], 8)
-        self.assertEqual(settings_for("unet3d", {"unet3d": 2})["workers"], 2)
-        full = json.loads(json.dumps(BASELINE))
-        history = [{"epoch": 1, "validation_mean_dice": 0.8}, {"epoch": 2, "validation_mean_dice": 0.7}]
-        hashes = {"training": "a" * 64}
-        old = {"settings": full, "history": history, "best_epoch": 1, "cache_manifests": hashes}
-        common = {"settings": {key: val for key, val in full.items() if key != "epochs"},
-                  "best_validation_mean_dice": 0.8, "cache_manifests": hashes,
-                  "model": {}, "optimizer": {}, "scaler": {}}
-        best, latest = ({**common, "epoch": ep, "history": history[:ep]} for ep in (1, 2))
-        with patch.object(Path, "is_file", return_value=True), patch("experiments.torch.load", side_effect=[best, latest]):
-            got = read_checkpoint_pair(Path("legacy"), "unet2d", hashes, 2, historical=old)
-        self.assertEqual(got["epoch"], 2)
-        self.assertIsNone(historical_report(old)["history"][0]["validation_dice_ET"])
-        for state in (best, latest):
-            state.update(model_id="unet3d", architecture=MODELS["unet3d"], source_revision="b" * 64,
-                         settings=settings_for("unet3d"))
-        with patch.object(Path, "is_file", return_value=True), patch("experiments.torch.load", side_effect=[best, latest]):
-            self.assertEqual(read_checkpoint_pair(Path("new"), "unet3d", hashes, 20, revision="b" * 64)["epoch"], 2)
-        with patch.object(Path, "is_file", return_value=True), patch("experiments.torch.load", side_effect=[best, latest]):
-            with self.assertRaisesRegex(DatasetError, "revision"):
-                read_checkpoint_pair(Path("new"), "unet3d", hashes, 20, revision="c" * 64)
+        for mid, spec in MODELS.items():
+            settings = settings_for(mid)
+            self.assertEqual((settings["epochs"], settings["workers"], settings["seed"]), (20, 8, 42))
+            self.assertEqual(settings["batch_size"], spec["batch_size"])
+            self.assertEqual(settings["samples_per_epoch"], 516 if spec["dim"] == 3 else None)
+        self.assertEqual(settings_for("unet2d", override={"workers": 2})["workers"], 2)
 
-    def test_incremental_reports_and_sequential_skip_resume_cleanup(self):
-        history = [{"epoch": ep, "validation_mean_dice": 0.5, "epoch_seconds": 1, "optimization_steps": 1,
-                    "peak_gpu_allocated_bytes": 4} for ep in range(1, 21)]
-        historical = {"settings": BASELINE.copy(), "history": history, "best_epoch": 1, "cache_manifests": {}}
-        state = {"history": history, "epoch": 20, "cache_manifests": {}, "parameters": 16,
-                 "best_validation_mean_dice": 0.5, "source_revision": "a" * 64, "environment": {}, "model": {}}
-        with TemporaryDirectory() as scratch:
-            work = Path(scratch)
-            def artifact(work, inputs, mid, hashes, **kwargs):
-                if mid == "unet2d":
-                    return work / "legacy", None
-                if mid == "unetpp2d":
-                    return work / "done", state
-                if mid == "unet3d":
-                    return work / "resume", {**state, "epoch": 1, "history": history[:1]}
-                return None, None
-            def fake_train(*args, model_id, resume, **kwargs):
-                if model_id == "deeplabv3plus2d":
-                    raise DatasetError("model-specific fixture")
-                if model_id == "unet3d":
-                    self.assertEqual(resume["epoch"], 1)
-                return {"model_id": model_id, "history": history[:1], "status": "completed",
-                        "completed_epochs": 20}
-            def fake_preflight(mid, settings, manifests, device, row):
-                row.update(epoch_estimate_seconds=1, parameter_layout=[])
-            with (patch("experiments.require_kaggle"), patch("experiments.torch.cuda.is_available", return_value=True),
-                  patch("experiments.cache_hashes", return_value={}), patch("experiments.artifact_directory", side_effect=artifact),
-                  patch("experiments.train", side_effect=fake_train) as train,
-                  patch("experiments.gpu_preflight", side_effect=fake_preflight) as preflight,
-                  patch("experiments._restore_pair") as restore, patch("experiments._cleanup") as cleanup,
-                  redirect_stdout(StringIO())):
-                result = run_experiments(work, work, {}, {}, historical, revision="a" * 64, environment={}, device="cuda")
-            self.assertEqual([r["status"] for r in result],
-                             ["completed", "completed", "failed", "completed", "completed", "completed", "completed"])
-            self.assertEqual(len(train.call_args_list), 5)
-            self.assertEqual(preflight.call_count, 5)
-            self.assertEqual(cleanup.call_count, 13)
-            self.assertEqual(restore.call_count, 2)
-            report = work / "results/04_baseline_training"
-            self.assertEqual(json.loads((report / "deeplabv3plus2d/training.json").read_text())["status"], "failed")
-            self.assertTrue((report / "comparison.csv").is_file())
-            write_report(work, "tiny", {"epoch": 1}, [{"epoch": 1}])
-            write_report(work, "tiny", {"epoch": 2}, [{"epoch": 1}, {"epoch": 2, "dice": 0.5}])
-            self.assertIn("2,0.5", (work / "tiny.csv").read_text())
+    def test_incremental_csv_report(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            write_report(root, "tiny", {"epoch": 1}, [{"epoch": 1}])
+            write_report(root, "tiny", {"epoch": 2}, [{"epoch": 1}, {"epoch": 2, "dice": 0.5}])
+            self.assertIn("2,0.5", (root / "tiny.csv").read_text())
 
-    def test_experiment_notebook_sources_compile_without_running(self):
+    def test_historical_results_are_preserved(self):
+        root = Path(__file__).resolve().parents[1] / "results/historical_unet2d"
+        report = json.loads((root / "training.json").read_text(encoding="utf8"))
+        self.assertEqual((len(report["history"]), report["best_epoch"], report["settings"]["workers"]), (20, 16, 4))
+        self.assertEqual(max(row["validation_mean_dice"] for row in report["history"]), 0.8365829101743841)
+        self.assertEqual(sha256((root / "learning_curves.png").read_bytes()).hexdigest(),
+                         "588955675175eca0ee3e35c6fa615c489750ca7979aff8f28e8547417900502f")
+
+    def test_experiment_notebooks_compile_without_running_and_use_unified_checkpoints(self):
         folder = Path(__file__).resolve().parents[1] / "notebooks"
         for name in ("04_baseline_training", "05_model_comparison", "06_final_evaluation"):
-            document = json.loads((folder / f"{name}.ipynb").read_text(encoding="utf-8"))
-            for cell in document["cells"]:
-                if cell["cell_type"] == "code":
-                    compile("".join(cell["source"]), f"{name}:{cell['id']}", "exec")
-            setup = next(cell for cell in document["cells"] if cell["id"] == "setup")
-            source = "".join(setup["source"])
-            self.assertLess(source.index('"--ff-only"'), source.index("from dataloader"))
+            document = json.loads((folder / f"{name}.ipynb").read_text(encoding="utf8"))
+            cells = [c for c in document["cells"] if c["cell_type"] == "code"]
+            sources = ["".join(c["source"]) for c in cells]
+            for cell, source in zip(cells, sources, strict=True):
+                compile(source, f"{name}:{cell['id']}", "exec")
+                self.assertEqual(cell["outputs"], [])
+                self.assertIsNone(cell["execution_count"])
+            joined = "\n".join(sources)
+            self.assertLess(joined.index('"--ff-only"'), joined.index("from dataloader"))
+            self.assertNotIn("historical", joined)
+            self.assertNotIn("input(", joined)
+            self.assertNotIn("GITHUB_TOKEN", joined)
+            if name.startswith("04"):
+                self.assertEqual([c["id"] for c in cells],
+                                 ["setup", "configuration", "cache", "preflight", "train-all", "reports", "summary"])
+                self.assertLess(joined.index("STARTED = perf_counter()"), joined.index("setup_source(deadline)"))
+                self.assertIn("deadline = hard_deadline - SAFETY_MINUTES * 60", joined)
+                self.assertIn("REMOTE_BACKUP = True", joined)
+                self.assertIn("prepare_experiments(", joined)
+                self.assertIn("run_experiments(", joined)
+            else:
+                self.assertIn("compare_models(", joined)

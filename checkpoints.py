@@ -18,8 +18,8 @@ from config import BRATS2020, DatasetError
 from dataloader import sha256
 
 
-SCHEMA = 2
-REVIEWED = "cf90b0ff3df095129a8d4ebbb0ce7136125e3c9fe8244a58d22331825bf96279"
+SCHEMA = 3
+EXPERIMENT = "brats2020-comparison-v1"
 OPERATIONAL = {"epochs", "workers", "prefetch_factor", "persistent_workers", "pin_memory"}
 
 
@@ -54,7 +54,8 @@ def compatibility(model_id, spec, settings, hashes, layout, environment):
         "unetpp3d": [ConvUNet], "swinunet2d": [SwinUNet2D],
     }.get(model_id, [])
     payload = {
-        "schema": SCHEMA, "model_id": model_id, "architecture": spec, "training": semantic_settings(settings),
+        "schema": SCHEMA, "experiment": EXPERIMENT, "model_id": model_id,
+        "architecture": spec, "training": semantic_settings(settings),
         "layout": layout, "modalities": BRATS2020.modalities, "encoding": {0: 0, 1: 1, 2: 2, 4: 3},
         "cache_manifests": hashes, "libraries": relevant_versions(model_id, environment),
         "amp_policy": "cuda-float16-gradscaler",
@@ -89,7 +90,8 @@ def verify_file(path, entry):
 
 
 def validate_marker(marker):
-    if (marker.get("schema") != SCHEMA or type(marker.get("epoch")) is not int
+    if (marker.get("schema") != SCHEMA or marker.get("experiment") != EXPERIMENT
+            or type(marker.get("epoch")) is not int
             or type(marker.get("best_epoch")) is not int or not 1 <= marker["best_epoch"] <= marker["epoch"]
             or set(marker["files"]) != {"latest", "best"}):
         raise DatasetError("Invalid checkpoint generation marker")
@@ -116,9 +118,9 @@ def read_generation(directory):
 
 def checkpoint_paths(directory, marker=None):
     marker = marker or read_generation(directory)
-    if marker:
-        return tuple(directory / marker["files"][role]["name"] for role in ("best", "latest"))
-    return directory / "best.pt", directory / "latest.pt"
+    if marker is None:
+        raise DatasetError(f"{directory}: no valid {EXPERIMENT} checkpoint generation")
+    return tuple(directory / marker["files"][role]["name"] for role in ("best", "latest"))
 
 
 def _publish(directory, marker, previous):
@@ -132,7 +134,7 @@ def _publish(directory, marker, previous):
             path.unlink()
 
 
-def commit_generation(directory, state, best_path, previous):
+def commit_generation(directory, state, previous):
     """Publish immutable data first. An improved best shares the latest bytes."""
     name = uuid4().hex
     temp, latest = directory / f"{name}.tmp", directory / f"latest-{name}.pt"
@@ -151,19 +153,11 @@ def commit_generation(directory, state, best_path, previous):
     entry = file_entry(latest)
     if state["best_epoch"] == state["epoch"]:
         best = entry
-    elif previous:
-        best = previous["files"]["best"]
     else:
-        # The first transactional epoch after resuming an older flat pair.
-        converted = directory / f"best-{name}.pt"
-        try:
-            os.link(best_path, converted)
-        except OSError:
-            shutil.copyfile(best_path, converted)
-        best = file_entry(converted)
+        best = previous["files"]["best"]
     if best != entry and not verify_file(directory / best["name"], best):
         raise DatasetError("Cannot commit a generation with a damaged best checkpoint")
-    marker = {"schema": SCHEMA, "model_id": state["model_id"], "epoch": state["epoch"],
+    marker = {"schema": SCHEMA, "experiment": EXPERIMENT, "model_id": state["model_id"], "epoch": state["epoch"],
               "best_epoch": state["best_epoch"], "best_validation_mean_dice": state["best_validation_mean_dice"],
               "compatibility": state["compatibility"], "cache_manifests": state["cache_manifests"],
               "files": {"best": best, "latest": entry}}
@@ -178,8 +172,11 @@ def install_generation(source, destination, marker):
         path = destination / entry["name"]
         if not verify_file(path, entry):
             temp = path.with_suffix(".tmp")
-            shutil.copyfile(source / entry["name"], temp)
-            if not verify_file(temp, entry):
-                raise DatasetError("Recovered checkpoint checksum mismatch")
-            temp.replace(path)
+            try:
+                shutil.copyfile(source / entry["name"], temp)
+                if not verify_file(temp, entry):
+                    raise DatasetError("Recovered checkpoint checksum mismatch")
+                temp.replace(path)
+            finally:
+                temp.unlink(missing_ok=True)
     _publish(destination, validate_marker(marker), previous)

@@ -344,6 +344,7 @@ def pad_slices(samples, *, shape):
 def training_loader(dataset, *, shape, batch_size, workers, pin_memory, seed):
     return DataLoader(dataset, batch_size=batch_size, shuffle=True, num_workers=workers,
                       pin_memory=pin_memory, persistent_workers=workers > 0,
+                      timeout=120 if workers else 0,
                       prefetch_factor=2 if workers else None,
                       collate_fn=partial(pad_slices, shape=shape),
                       generator=torch.Generator().manual_seed(seed))
@@ -404,4 +405,5 @@ class VolumePatches:
 
 def patch_loader(dataset, *, order, batch_size, workers):
     return DataLoader(dataset, sampler=order, batch_size=batch_size, num_workers=workers,
-                      pin_memory=True, persistent_workers=workers > 0, prefetch_factor=2 if workers else None)
+                      pin_memory=True, persistent_workers=workers > 0, prefetch_factor=2 if workers else None,
+                      timeout=120 if workers else 0)

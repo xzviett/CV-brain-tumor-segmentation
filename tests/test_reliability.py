@@ -1,31 +1,41 @@
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from types import SimpleNamespace
+from time import perf_counter
 from unittest import TestCase
 from unittest.mock import MagicMock, patch
 
 import torch
 
 from baseline import epoch_fits, estimate_epoch
-from checkpoints import SCHEMA, checkpoint_paths, commit_generation, compatibility, parameter_layout, read_generation
+from checkpoints import EXPERIMENT, SCHEMA, checkpoint_paths, commit_generation, compatibility, parameter_layout, read_generation
 from config import DatasetError
-from experiments import read_checkpoint_pair, run_experiments, settings_for
+from experiments import compare_models, prepare_experiments, read_checkpoint_pair, resolve_checkpoint, run_experiments, settings_for
 from kaggle_checkpoints import KaggleCheckpoints, KaggleError, PersistenceError
 from models.segmentation import MODELS
 
 
-def state(epoch, best):
-    return {"model_id": "unet3d", "epoch": epoch, "best_epoch": best, "model": {"layer": torch.ones(2)},
-            "optimizer": {}, "scaler": {}, "checkpoint_schema": SCHEMA, "compatibility": "b" * 64,
-            "cache_manifests": {"training": "a" * 64}, "best_validation_mean_dice": 0.5}
+def state(epoch, best, *, model_id="unet3d", epochs=20, duration=1):
+    settings = settings_for(model_id, epochs=epochs)
+    model = {"layer": torch.ones(2)}
+    hashes = {"training": "a" * 64}
+    env = {"torch": "2.10.0+cu128"}
+    history = [{"epoch": ep, "validation_mean_dice": 0.5 if ep == best else 0.4,
+                "epoch_seconds": duration, "training_batch_seconds": 1, "validation_seconds": 1,
+                "optimization_steps": 1, "samples": 2, "batches": 1, "peak_gpu_allocated_bytes": 1}
+               for ep in range(1, epoch + 1)]
+    return {"experiment": EXPERIMENT, "model_id": model_id, "epoch": epoch, "best_epoch": best, "model": model,
+            "optimizer": {}, "scaler": {}, "checkpoint_schema": SCHEMA, "architecture": MODELS[model_id],
+            "settings": settings, "cache_manifests": hashes, "source_revision": "a" * 64,
+            "environment": env, "history": history, "parameters": 2, "best_validation_mean_dice": 0.5,
+            "compatibility": compatibility(model_id, MODELS[model_id], settings, hashes, parameter_layout(model), env)}
 
 
 class ReliabilityTests(TestCase):
     def test_transaction_staging_failures_preserve_previous(self):
         with TemporaryDirectory() as temp:
             folder = Path(temp)
-            first = commit_generation(folder, state(1, 1), None, None)
+            first = commit_generation(folder, state(1, 1), None)
             self.assertEqual(first["files"]["best"], first["files"]["latest"])
             replace = Path.replace
             for failure in ("latest", "archive", "marker"):
@@ -40,12 +50,12 @@ class ReliabilityTests(TestCase):
                     if failure == "archive":
                         with patch("checkpoints.torch.load", side_effect=OSError("interrupted after latest staging")):
                             with self.assertRaises(OSError):
-                                commit_generation(folder, state(2, 2), None, first)
+                                commit_generation(folder, state(2, 2), first)
                     else:
                         with self.assertRaises(OSError):
-                            commit_generation(folder, state(2, 2), None, first)
+                            commit_generation(folder, state(2, 2), first)
                     self.assertEqual(read_generation(folder), first)
-            second = commit_generation(folder, state(2, 1), None, first)
+            second = commit_generation(folder, state(2, 1), first)
             self.assertEqual(second["files"]["best"], first["files"]["best"])
             self.assertEqual(len(list(folder.glob("*.pt"))), 2)
             latest = checkpoint_paths(folder, second)[1]
@@ -54,19 +64,17 @@ class ReliabilityTests(TestCase):
             latest.unlink()
             self.assertEqual(read_generation(folder), first)
 
-    def test_legacy_best_migration_failure_keeps_original_pair(self):
+    def test_legacy_files_and_other_namespaces_are_not_checkpoint_generations(self):
         with TemporaryDirectory() as temp:
             folder = Path(temp)
-            old = folder / "best.pt"
-            old.write_bytes(b"original")
-            (folder / "latest.pt").write_bytes(b"original latest")
-            with (patch("checkpoints.os.link", side_effect=OSError("no links")),
-                  patch("checkpoints.shutil.copyfile", side_effect=OSError("interrupted during best staging"))):
-                with self.assertRaisesRegex(OSError, "best staging"):
-                    commit_generation(folder, state(2, 1), old, None)
-            self.assertIsNone(read_generation(folder))
-            self.assertEqual(old.read_bytes(), b"original")
-            self.assertEqual(checkpoint_paths(folder)[1].read_bytes(), b"original latest")
+            (folder / "best.pt").write_bytes(b"old baseline")
+            (folder / "latest.pt").write_bytes(b"old baseline")
+            self.assertEqual(resolve_checkpoint([folder], "unet2d", {}), (None, None, None))
+            fixture = state(1, 1, model_id="unet2d")
+            marker = commit_generation(folder, fixture, None)
+            (folder / "current.json").write_text(json.dumps({**marker, "experiment": "other-experiment"}))
+            with self.assertRaisesRegex(DatasetError, "no valid"):
+                resolve_checkpoint([folder], "unet2d", fixture["cache_manifests"])
 
     def test_fingerprint_ignores_operational_overrides_but_rejects_semantic_changes(self):
         mid = "unet3d"
@@ -99,79 +107,169 @@ class ReliabilityTests(TestCase):
         with TemporaryDirectory() as temp:
             folder = Path(temp)
             old = state(1, 1)
-            options = settings_for("unet3d")
-            env = {"torch": "2.10.0+cu128"}
-            old.update(settings=options, architecture=MODELS["unet3d"], source_revision="a" * 64,
-                       environment=env, history=[{"epoch": 1, "validation_mean_dice": 0.5}])
-            old["compatibility"] = compatibility("unet3d", MODELS["unet3d"], options,
-                                                 old["cache_manifests"], parameter_layout(old["model"]), env)
-            commit_generation(folder, old, None, None)
-            extended = {**options, "epochs": 25, "workers": 2}
-            resumed = read_checkpoint_pair(folder, "unet3d", old["cache_manifests"], 25, settings=extended,
-                                           environment=env, revision="d" * 64)
+            options = old["settings"]
+            env = old["environment"]
+            commit_generation(folder, old, None)
+            resumed = read_checkpoint_pair(folder, "unet3d", old["cache_manifests"],
+                                           settings={**options, "epochs": 25, "workers": 2}, environment=env)
             self.assertEqual(resumed["source_revision"], "a" * 64)
             del resumed
             with self.assertRaisesRegex(DatasetError, "cannot reduce"):
-                read_checkpoint_pair(folder, "unet3d", old["cache_manifests"], 19,
-                                     settings={**options, "epochs": 19}, environment=env)
-            with self.assertRaisesRegex(DatasetError, "configuration"):
-                read_checkpoint_pair(folder, "unet3d", old["cache_manifests"], 20,
-                                     settings={**options, "learning_rate": 0.1}, environment=env)
+                read_checkpoint_pair(folder, "unet3d", old["cache_manifests"], settings={**options, "epochs": 19})
+            with self.assertRaisesRegex(DatasetError, "fingerprint"):
+                read_checkpoint_pair(folder, "unet3d", old["cache_manifests"],
+                                     settings={**options, "learning_rate": 0.1})
 
-    def test_failed_global_preflight_blocks_every_model_and_releases_resources(self):
+    def test_fresh_queue_and_global_preflight_block_all_training_on_failure(self):
         with TemporaryDirectory() as temp:
-            work = Path(temp)
-            historical = {"settings": {"epochs": 20}, "history": [{"validation_mean_dice": 0.8}] * 20,
-                          "best_epoch": 16, "cache_manifests": {}}
-            def check(mid, settings, manifests, device, row):
+            root = Path(temp)
+            options = {mid: settings_for(mid) for mid in MODELS}
+            def check(mid, settings, directories, manifests, device, row, *, deadline):
+                self.assertEqual(settings["workers"], 8)
                 if mid == "swinunetr3d":
                     raise DatasetError("fixture incompatible GPU")
                 row.update(epoch_estimate_seconds=1, parameter_layout=[])
-            with (patch("experiments.require_kaggle"), patch("experiments.torch.cuda.is_available", return_value=True),
-                  patch("experiments.cache_hashes", return_value={}), patch("experiments.artifact_directory", return_value=(None, None)),
-                  patch("experiments.gpu_preflight", side_effect=check) as preflight,
-                  patch("experiments._cleanup") as cleanup, patch("experiments.train") as training):
-                with self.assertRaisesRegex(DatasetError, "Global preflight failed"):
-                    run_experiments(work, work, {}, {}, historical, revision="a" * 64, environment={}, device="cuda")
-            self.assertEqual(preflight.call_count, 6)
-            self.assertEqual(cleanup.call_count, 7)
-            training.assert_not_called()
-            rows = json.loads((work / "results/04_baseline_training/preflight.json").read_text())["models"]
-            self.assertEqual(rows[-1]["reason"], "fixture incompatible GPU")
-
-    def test_planned_stop_backs_up_last_committed_epoch_without_training(self):
-        with TemporaryDirectory() as temp:
-            work = Path(temp)
-            mid = "unetpp2d"
-            local = work / "results/checkpoints" / mid
-            local.mkdir(parents=True)
-            fixture = {**state(1, 1), "model_id": mid, "environment": {}, "source_revision": "a" * 64,
-                       "parameters": 2, "history": [{
-                           "epoch": 1, "epoch_seconds": 10**8, "validation_mean_dice": 0.5,
-                           "optimization_steps": 1, "peak_gpu_allocated_bytes": 1,
-                       }]}
-            marker = commit_generation(local, fixture, None, None)
-            memory = {"settings": {"epochs": 20}, "history": [{"validation_mean_dice": 0.8}] * 20,
-                      "best_epoch": 16, "cache_manifests": {}}
             remote = MagicMock()
             remote.recover.return_value = False
-            remote.backup.return_value = {"persistence_seconds": 0.25}
-            def locate(work, inputs, model, *args, **kwargs):
-                return (local, fixture) if model == mid else (None, None)
-            def preflight(model, settings, manifests, device, row):
-                row.update(epoch_estimate_seconds=2, parameter_layout=[("layer", (2,), "torch.float32")])
-            with (patch("experiments.require_kaggle"), patch("experiments.torch.cuda.is_available", return_value=True),
-                  patch("experiments.cache_hashes", return_value={}), patch("experiments.artifact_directory", side_effect=locate),
-                  patch("experiments.gpu_preflight", side_effect=preflight), patch("experiments._cleanup"),
-                  patch("experiments.train") as training):
-                rows = run_experiments(work, work, {}, {}, memory, revision="a" * 64,
-                                       environment={}, device="cuda", remote=remote)
-            training.assert_not_called()
-            self.assertEqual(rows[1]["status"], "interrupted")
-            self.assertEqual(rows[1]["completed_epochs"], 1)
-            self.assertEqual(rows[2]["status"], "pending")
-            remote.backup.assert_called_once()
-            self.assertEqual(remote.backup.call_args.args[1], marker)
+            deadline = perf_counter() + 30
+            with (patch("experiments.require_kaggle"), patch("experiments.cache_hashes", return_value={}),
+                  patch("experiments.gpu_preflight", side_effect=check) as preflight,
+                  patch("experiments.torch.cuda.empty_cache") as cleanup, patch("experiments.train") as train):
+                probes, statuses = prepare_experiments(
+                    root, {}, {}, options, environment={}, device="cuda", deadline=deadline, remote=remote)
+                rows = run_experiments(root, {}, {}, options, probes, statuses, revision="a" * 64,
+                                       environment={}, device="cuda", deadline=deadline, remote=remote)
+            self.assertEqual([call.args[0] for call in preflight.call_args_list], list(MODELS))
+            self.assertEqual([call.args[0] for call in remote.recover.call_args_list], list(MODELS))
+            self.assertEqual(cleanup.call_count, 7)
+            train.assert_not_called()
+            self.assertEqual(rows[-1]["status"], "failed")
+            self.assertTrue((root / "comparison.csv").is_file())
+            saved = json.loads((root / "preflight.json").read_text())["models"]
+            self.assertEqual(saved[-1]["reason"], "fixture incompatible GPU")
+
+    def test_completed_skip_incomplete_resume_and_fresh_models_train_in_order(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            done = state(1, 1, model_id="unetpp2d", epochs=1)
+            partial = state(1, 1, model_id="deeplabv3plus2d", epochs=2)
+            for fixture in (done, partial):
+                local = root / "checkpoints" / fixture["model_id"]
+                local.mkdir(parents=True)
+                commit_generation(local, fixture, None)
+            options = {mid: settings_for(mid, epochs=2) for mid in MODELS}
+            options["unetpp2d"] = done["settings"]
+            deadline = perf_counter() + 60
+
+            def probe(mid, settings, directories, manifests, device, row, *, deadline):
+                row.update(epoch_estimate_seconds=1, parameter_layout=parameter_layout(partial["model"]))
+
+            def finish(*args, model_id, resume, **kwargs):
+                if model_id == "deeplabv3plus2d":
+                    self.assertEqual(resume["epoch"], 1)
+                else:
+                    self.assertIsNone(resume)
+                from baseline import training_report
+
+                return training_report(model_id, MODELS[model_id], options[model_id],
+                                       state(2, 2, model_id=model_id, epochs=2), status="completed")
+
+            with (patch("experiments.require_kaggle"), patch("experiments.cache_hashes", return_value=done["cache_manifests"]),
+                  patch("experiments.gpu_preflight", side_effect=probe), patch("experiments.train", side_effect=finish) as train):
+                probes, statuses = prepare_experiments(
+                    root, {}, {}, options, environment=done["environment"], device="cuda", deadline=deadline)
+                rows = run_experiments(root, {}, {}, options, probes, statuses, revision="a" * 64,
+                                       environment=done["environment"], device="cuda", deadline=deadline)
+            self.assertEqual(probes["unetpp2d"]["status"], "COMPLETED")
+            self.assertEqual([call.kwargs["model_id"] for call in train.call_args_list],
+                             [mid for mid in MODELS if mid != "unetpp2d"])
+            self.assertTrue(all(row["status"] == "completed" for row in rows))
+
+    def test_planned_stop_and_backup_failure_preserve_local_and_partial_reports(self):
+        for failure in (False, True):
+            with self.subTest(failure=failure), TemporaryDirectory() as temp:
+                root = Path(temp)
+                mid = "unet2d"
+                local = root / "checkpoints" / mid
+                local.mkdir(parents=True)
+                fixture = state(1, 1, model_id=mid, duration=10**8)
+                marker = commit_generation(local, fixture, None)
+                options = {name: settings_for(name) for name in MODELS}
+                remote = MagicMock()
+                remote.recover.return_value = False
+                remote.backup.return_value = {"persistence_seconds": 0.25}
+                if failure:
+                    remote.backup.side_effect = PersistenceError("fixture backup failure")
+                deadline = perf_counter() + 30
+
+                def probe(mid, settings, directories, manifests, device, row, *, deadline):
+                    row.update(epoch_estimate_seconds=2, parameter_layout=parameter_layout(fixture["model"]))
+
+                with (patch("experiments.require_kaggle"), patch("experiments.cache_hashes", return_value=fixture["cache_manifests"]),
+                      patch("experiments.gpu_preflight", side_effect=probe), patch("experiments.train") as train):
+                    probes, statuses = prepare_experiments(
+                        root, {}, {}, options, environment=fixture["environment"], device="cuda", deadline=deadline,
+                        remote=remote)
+                    rows = run_experiments(root, {}, {}, options, probes, statuses, revision="a" * 64,
+                                           environment=fixture["environment"], device="cuda", deadline=deadline, remote=remote)
+                train.assert_not_called()
+                self.assertEqual(rows[0]["status"], "failed" if failure else "interrupted")
+                self.assertEqual(rows[0]["completed_epochs"], 1)
+                self.assertEqual(rows[1]["status"], "pending")
+                remote.backup.assert_called_once()
+                self.assertEqual(remote.backup.call_args.args[1], marker)
+                self.assertEqual(read_generation(local), marker)
+                self.assertTrue((root / mid / "training.json").is_file())
+                self.assertTrue((root / "comparison.csv").is_file())
+
+    def test_elapsed_setup_budget_prevents_preflight_and_training(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            deadline = perf_counter() - 1
+            options = {mid: settings_for(mid) for mid in MODELS}
+            with (patch("experiments.require_kaggle"), patch("experiments.cache_hashes", return_value={}),
+                  patch("experiments.gpu_preflight") as preflight, patch("experiments.train") as train):
+                probes, statuses = prepare_experiments(
+                    root, {}, {}, options, environment={}, device="cuda", deadline=deadline)
+                rows = run_experiments(root, {}, {}, options, probes, statuses, revision="a" * 64,
+                                       environment={}, device="cuda", deadline=deadline)
+            preflight.assert_not_called()
+            train.assert_not_called()
+            self.assertTrue(all(row["status"] == "pending" for row in rows))
+
+    def test_comparison_and_held_out_evaluation_pick_namespace_best(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            mid = "unet2d"
+            inputs = root / "input"
+            slug = KaggleCheckpoints.ref(mid).split("/")[-1]
+            attached = inputs / "datasets" / "owner" / slug
+            attached.mkdir(parents=True)
+            fixture = state(1, 1, model_id=mid, epochs=1)
+            marker = commit_generation(attached, fixture, None)
+            best = checkpoint_paths(attached, marker)[0]
+            partial_slug = KaggleCheckpoints.ref("unetpp2d").split("/")[-1]
+            partial = attached.with_name(partial_slug)
+            partial.mkdir()
+            commit_generation(partial, state(1, 1, model_id="unetpp2d"), None)
+            result = {"summary": {"mean_dice": {"mean": 0.5}}, "patients": [],
+                      "checkpoint_epoch": 1, "patient_count": 1}
+            with (patch("experiments.require_kaggle"), patch("experiments.cache_hashes", return_value=fixture["cache_manifests"]),
+                  patch("experiments.evaluate_best", return_value=result) as evaluate):
+                for split in ("validation", "testing"):
+                    rows, _, checkpoints = compare_models(root, inputs, {}, {}, split=split,
+                                                          device="cuda", environment=fixture["environment"])
+                    self.assertEqual(rows[0]["training_status"], "completed")
+                    self.assertTrue(all(row["status"] == "unavailable" for row in rows[2:]))
+                    self.assertEqual(evaluate.call_args.args[3], split)
+                    if split == "testing":
+                        self.assertEqual(rows[1]["status"], "incomplete")
+                        self.assertEqual(checkpoints, {mid: best})
+                    else:
+                        self.assertEqual(rows[1]["training_status"], "incomplete")
+                        self.assertEqual(checkpoints[mid], best)
+                        self.assertIn("unetpp2d", checkpoints)
+                self.assertEqual(evaluate.call_count, 3)
 
     def test_remote_versions_are_verified_and_failures_keep_local_generation(self):
         store = KaggleCheckpoints("mock-secret")
@@ -181,7 +279,7 @@ class ReliabilityTests(TestCase):
         corrupt = False
         with TemporaryDirectory() as temp:
             root = Path(temp)
-            first = commit_generation(root, state(1, 1), None, None)
+            first = commit_generation(root, state(1, 1, model_id="unet2d"), None)
             def fake(*args):
                 action = args[0]
                 if action == "status":
@@ -214,7 +312,7 @@ class ReliabilityTests(TestCase):
                 private = True
                 self.assertEqual(store.backup(root, first, root)["status"], "verified")
                 self.assertEqual(len(uploads), 1)
-                second = commit_generation(root, state(2, 2), None, first)
+                second = commit_generation(root, state(2, 2, model_id="unet2d"), first)
                 corrupt = True
                 with self.assertRaisesRegex(PersistenceError, "checksum"):
                     store.backup(root, second, root)
@@ -224,7 +322,8 @@ class ReliabilityTests(TestCase):
                 def admit(folder):
                     if not read_generation(folder):
                         raise DatasetError("download damaged")
-                self.assertTrue(store.recover("unet3d", 1, recovered, admit))
+                self.assertTrue(store.recover("unet2d", 1, recovered, admit))
+                self.assertIn(EXPERIMENT, store.ref("unet2d"))
                 self.assertEqual(read_generation(recovered)["epoch"], 1)
                 self.assertEqual(json.loads((recovered / "remote-backup.json").read_text())["remote_ref"].split("/")[-1], "1")
             with patch.object(store, "command", side_effect=KaggleError("status", 503)) as api, patch.object(store, "pause") as pause:

@@ -1,4 +1,4 @@
-"""Train and evaluate the U-Net 2D baseline on patient-isolated caches."""
+"""Train and evaluate segmentation models on patient-isolated caches."""
 
 import csv
 import json
@@ -13,14 +13,14 @@ import torch
 from torch.nn import functional as F
 
 from config import BRATS2020, REGION_LABELS, DatasetError
-from checkpoints import SCHEMA, commit_generation, compatibility, parameter_layout
+from checkpoints import EXPERIMENT, SCHEMA, atomic_json, commit_generation, compatibility, parameter_layout
 from dataloader import AxialSlices, VolumePatches, patch_loader, require_kaggle, sha256, training_loader
 from models.segmentation import MODELS, build_model, padded_shape
 from preprocessing import CropBox, restore_segmentation
 
 
 BASELINE = {
-    "epochs": 20, "batch_size": 8, "workers": 4, "shape": (176, 208),
+    "epochs": 20, "batch_size": 8, "workers": 8, "shape": (176, 208),
     "learning_rate": 1e-4, "seed": 42,
 }
 
@@ -57,6 +57,7 @@ def sliding_logits(model, images, patch, device, sliding=None):
 
 
 def segmentation_loss(logits, targets):
+    """Mix foreground soft Dice from probabilities with cross entropy on raw logits."""
     probabilities = logits.float().softmax(dim=1)[:, 1:]
     foreground = F.one_hot(targets, num_classes=4).movedim(-1, 1)[:, 1:]
     axes = (0, *range(2, logits.ndim))
@@ -173,20 +174,20 @@ def cache_hashes(directories):
 
 
 def training_report(model_id, spec, settings, state, *, status):
+    """Summarize committed epoch metrics and use the selected validation epoch for regional Dice."""
     history = state["history"]
+    best = max(history, key=lambda row: row["validation_mean_dice"]) if history else {}
     return {
-        "model_id": model_id, "architecture": spec, "settings": settings,
+        "experiment": EXPERIMENT, "model_id": model_id, "architecture": spec, "settings": settings,
         "status": status, "completed_epochs": len(history),
         "cache_manifests": state["cache_manifests"], "source_revision": state["source_revision"],
         "environment": state["environment"], "parameters": state["parameters"],
-        "best_epoch": max(history, key=lambda row: row["validation_mean_dice"])["epoch"] if history else None,
+        "best_epoch": best.get("epoch"),
         "best_validation_mean_dice": state["best_validation_mean_dice"] if history else None,
-        "training_seconds": sum(row["epoch_seconds"] for row in history),
-        "training_batch_seconds": sum(row.get("training_batch_seconds", 0) for row in history)
-        if all("training_batch_seconds" in row for row in history) else None,
-        "validation_seconds": sum(row.get("validation_seconds", 0) for row in history)
-        if all("validation_seconds" in row for row in history) else None,
-        "optimization_steps": sum(row["optimization_steps"] for row in history),
+        **{f"validation_dice_{region}": best.get(f"validation_dice_{region}") for region in REGION_LABELS},
+        "training_seconds": sum(row["training_batch_seconds"] for row in history),
+        "validation_seconds": sum(row["validation_seconds"] for row in history),
+        **{key: sum(row[key] for row in history) for key in ("optimization_steps", "samples", "batches")},
         "peak_gpu_allocated_bytes": max((row["peak_gpu_allocated_bytes"] for row in history), default=None),
         "history": history,
     }
@@ -228,7 +229,21 @@ def epoch_fits(deadline, first_estimate, history, *, now=None, serialization_sec
     return deadline is None or (perf_counter() if now is None else now) + estimate < deadline
 
 
-def gpu_preflight(model_id, settings, manifests, device, row):
+def model_loader(directory, manifest, spec, settings, shape):
+    """Build the same mmap loader for preflight and training, with a mutable patch order for 3D."""
+    order = []
+    if spec["dim"] == 3:
+        dataset = VolumePatches(directory, manifest, shape, settings["seed"])
+        loader = patch_loader(dataset, order=order, batch_size=settings["batch_size"], workers=settings["workers"])
+    else:
+        dataset = AxialSlices(directory, manifest)
+        loader = training_loader(dataset, shape=shape, batch_size=settings["batch_size"], workers=settings["workers"],
+                                 pin_memory=True, seed=settings["seed"])
+    return loader, order
+
+
+def gpu_preflight(model_id, settings, directories, manifests, device, row, *, deadline):
+    """Fill the probe row with real loader geometry, CUDA step measurements and an epoch estimate."""
     import os
 
     spec = MODELS[model_id]
@@ -252,6 +267,27 @@ def gpu_preflight(model_id, settings, manifests, device, row):
         raise DatasetError("Insufficient host RAM for queued batches and validation volume")
     row["gpu_available_bytes"] = torch.cuda.mem_get_info(device)[0]
     with torch.random.fork_rng(devices=list(range(torch.cuda.device_count()))):
+        loader, order = model_loader(directories["training"], manifests["training"], spec, settings, shape)
+        configure_epoch(loader, order, settings, 1)
+        iterator = iter(loader)
+        try:
+            for _ in range(2):
+                if perf_counter() >= deadline:
+                    raise BudgetStop
+                real_images, real_targets = next(iterator)
+                if (real_images.shape != (batch, 4, *shape) or real_targets.shape != (batch, *shape)
+                        or real_images.dtype != torch.float32 or real_targets.dtype != torch.int64
+                        or not torch.isfinite(real_images).all() or real_targets.min() < 0 or real_targets.max() > 3):
+                    raise DatasetError("Cached batch has invalid shape, MRI values or class indices")
+            row.update(loader_batches=2, target_shape=tuple(real_targets.shape),
+                       encoded_labels=real_targets.unique().tolist())
+            del real_images, real_targets
+        finally:
+            if workers:
+                iterator._shutdown_workers()
+            del iterator, loader
+        if perf_counter() >= deadline:
+            raise BudgetStop
         torch.manual_seed(settings["seed"])
         torch.cuda.reset_peak_memory_stats(device)
         model = build_model(model_id, spec).to(device)
@@ -316,7 +352,7 @@ def gpu_preflight(model_id, settings, manifests, device, row):
 
 def train(directories, manifests, output, *, settings, device, resume=None, model_id="unet2d",
           revision=None, environment=None, deadline=None, reports=None, preflight=None, previous=None,
-          best_path=None, on_epoch=None):
+          on_epoch=None):
     """Train one independent model; the runner supplies a validated resume state."""
     require_kaggle()
     device = torch.device(device)
@@ -325,7 +361,6 @@ def train(directories, manifests, output, *, settings, device, resume=None, mode
     from tqdm.auto import tqdm
 
     spec = MODELS[model_id]
-    patch = spec.get("patch")
     shape = training_shape(spec, settings, manifests)
     if preflight is None or preflight.get("status") != "PASS":
         raise DatasetError("A successful global GPU preflight is required")
@@ -349,16 +384,10 @@ def train(directories, manifests, output, *, settings, device, resume=None, mode
     if layout != preflight["parameter_layout"]:
         raise DatasetError("Training model layout differs from GPU preflight")
     fingerprint = compatibility(model_id, spec, settings, hashes, layout, environment)
-    order = []
-    if patch:
-        dataset = VolumePatches(directories["training"], manifests["training"], patch, settings["seed"])
-        loader = patch_loader(dataset, order=order, batch_size=settings["batch_size"], workers=settings["workers"])
-    else:
-        dataset = AxialSlices(directories["training"], manifests["training"])
-        loader = training_loader(dataset, shape=shape, batch_size=settings["batch_size"], workers=settings["workers"],
-                                 pin_memory=True, seed=settings["seed"])
+    loader, order = model_loader(directories["training"], manifests["training"], spec, settings, shape)
     output.mkdir(parents=True, exist_ok=True)
-    state = {"model_id": model_id, "architecture": spec, "settings": settings, "source_revision": revision,
+    state = {"experiment": EXPERIMENT, "model_id": model_id, "architecture": spec, "settings": settings,
+             "source_revision": revision,
              "environment": environment, "parameters": parameters, "history": history,
              "best_validation_mean_dice": best_score, "cache_manifests": hashes,
              "checkpoint_schema": SCHEMA, "compatibility": fingerprint}
@@ -418,7 +447,7 @@ def train(directories, manifests, output, *, settings, device, resume=None, mode
             state.update(epoch=epoch, best_epoch=best_epoch, model=model.state_dict(),
                          optimizer=optimizer.state_dict(), scaler=scaler.state_dict(), best_validation_mean_dice=best_score)
             save_started = perf_counter()
-            previous = commit_generation(output, state, best_path, previous)
+            previous = commit_generation(output, state, previous)
             io_row = {"epoch": epoch, "serialization_seconds": perf_counter() - save_started,
                       "persistence_seconds": None}
             io_history.append(io_row)
@@ -427,18 +456,21 @@ def train(directories, manifests, output, *, settings, device, resume=None, mode
             report["io_history"] = io_history
             if reports is not None:
                 write_report(reports, "training", report, history)
+            checkpoint_status = "session_local"
             try:
                 if on_epoch:
-                    io_row["persistence_seconds"] = on_epoch(previous, epoch == settings["epochs"])
+                    elapsed = on_epoch(previous, report, epoch == settings["epochs"])
+                    if elapsed is not None:
+                        io_row["persistence_seconds"] = elapsed
+                        checkpoint_status = "remote_verified"
             finally:
                 if reports is not None:
-                    from checkpoints import atomic_json
-
                     atomic_json(reports / "epoch_io.json", io_history)
             print(f"{model_id} epoch {epoch}: loss {row['training_loss']:.4f} | "
                   f"WT {scores['dice_WT']:.4f} TC {scores['dice_TC']:.4f} ET {scores['dice_ET']:.4f} "
-                  f"mean {scores['mean_dice']:.4f} | {row['epoch_seconds']:.0f}s | "
-                  f"peak {row['peak_gpu_allocated_bytes'] / 2**20:.0f} MiB", flush=True)
+                  f"mean {scores['mean_dice']:.4f} | train {row['training_batch_seconds']:.0f}s | "
+                  f"validation {row['validation_seconds']:.0f}s | "
+                  f"peak {row['peak_gpu_allocated_bytes'] / 2**20:.0f} MiB | {checkpoint_status}", flush=True)
     except BudgetStop:
         pass
     finally:
@@ -454,12 +486,12 @@ def evaluate_best(checkpoint, directories, manifests, split, *, device, predicti
     require_kaggle()
     checkpoint = Path(checkpoint)
     state = torch.load(checkpoint, weights_only=True, map_location="cpu", mmap=True)
-    if (state.get("model_id", "unet2d") != model_id
+    if (state.get("experiment") != EXPERIMENT or state.get("checkpoint_schema") != SCHEMA
+            or state.get("model_id") != model_id
             or state["cache_manifests"] != cache_hashes(directories)
             or state["history"][-1]["validation_mean_dice"] != state["best_validation_mean_dice"]):
         raise DatasetError("Evaluation requires best.pt from the same model and cache manifests")
-    legacy = model_id == "unet2d" and "model_id" not in state
-    if not legacy and state.get("architecture") != MODELS[model_id]:
+    if state.get("architecture") != MODELS[model_id]:
         raise DatasetError("Checkpoint architecture does not match the current configuration")
     spec = MODELS[model_id]
     model = build_model(model_id, spec).to(device)
