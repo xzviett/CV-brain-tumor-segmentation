@@ -96,8 +96,14 @@ class ExperimentTests(TestCase):
                                                "crop_stop": (5, 5, 3)},
                                               device="cpu", batch_size=1, shape=(5, 6),
                                               spec={"dim": 2, "multiple": 4})
+                batched_2d = predict_patient(logits, root, "p",
+                                             {"original_shape": (5, 5, 3), "crop_start": (1, 1, 1),
+                                              "crop_stop": (5, 5, 3)},
+                                             device="cpu", batch_size=2, shape=(5, 6),
+                                             spec={"dim": 2, "multiple": 4})
             self.assertEqual(restored.shape, (5, 5, 3))
             np.testing.assert_array_equal(restored_2d, restored)
+            np.testing.assert_array_equal(batched_2d, restored_2d)
             self.assertTrue(np.all(restored[1:, 1:, 1:] == 4))
             self.assertFalse(restored[:, :, 0].any())
 
@@ -129,7 +135,7 @@ class ExperimentTests(TestCase):
                 scope = {
                     "rows": [{"model_id": "unet2d", "status": model_status}], "EXPERIMENT": "test",
                     "revision": "a" * 64, "HOURS": 8, "SAFETY_MINUTES": 30, "root": root,
-                    "json": json, "perf_counter": perf_counter, "STARTED": perf_counter(), "print": lambda *_: None,
+                    "json": json, "perf_counter": perf_counter, "STARTED": perf_counter(), "print": lambda *_, **__: None,
                 }
                 if model_status == "failed":
                     with self.assertRaisesRegex(RuntimeError, "failed for unet2d"):

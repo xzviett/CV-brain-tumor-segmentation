@@ -173,7 +173,10 @@ def install_generation(source, destination, marker):
         if not verify_file(path, entry):
             temp = path.with_suffix(".tmp")
             try:
-                shutil.copyfile(source / entry["name"], temp)
+                try:
+                    os.link(source / entry["name"], temp)
+                except OSError:
+                    shutil.copyfile(source / entry["name"], temp)
                 if not verify_file(temp, entry):
                     raise DatasetError("Recovered checkpoint checksum mismatch")
                 temp.replace(path)

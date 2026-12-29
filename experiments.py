@@ -9,13 +9,14 @@ from time import perf_counter
 import torch
 
 from baseline import (
-    BASELINE, BudgetStop, cache_hashes, epoch_fits, epoch_time_required, evaluate_best, gpu_preflight, train,
+    BASELINE, BudgetStop, CleanupError, cache_hashes, epoch_fits, epoch_time_required, evaluate_best, gpu_preflight, train,
     training_report, write_report,
 )
-from checkpoints import EXPERIMENT, SCHEMA, checkpoint_paths, compatibility, parameter_layout, read_generation
+from checkpoints import (EXPERIMENT, SCHEMA, checkpoint_paths, compatibility, parameter_layout, read_generation,
+                         relevant_versions, semantic_settings)
 from config import DatasetError
 from dataloader import require_kaggle
-from kaggle_checkpoints import KaggleCheckpoints, PersistenceBudgetStop
+from kaggle_checkpoints import KaggleCheckpoints, PersistenceBudgetStop, SubprocessCleanupError
 from models.segmentation import MODELS
 
 
@@ -42,8 +43,8 @@ def read_checkpoint_pair(directory, model_id, hashes, *, settings=None, environm
     """Check both archives against the generation, epoch history and current training semantics."""
     marker = marker or read_generation(directory)
     best_path, latest_path = checkpoint_paths(directory, marker)
-    best, latest = (torch.load(path, map_location="cpu", weights_only=True, mmap=True)
-                    for path in (best_path, latest_path))
+    latest = torch.load(latest_path, map_location="cpu", weights_only=True, mmap=True)
+    best = latest if best_path == latest_path else torch.load(best_path, map_location="cpu", weights_only=True, mmap=True)
     history = latest["history"]
     limit = latest["settings"]["epochs"]
     if (not history or latest["epoch"] != len(history) or latest["epoch"] > limit
@@ -57,8 +58,9 @@ def read_checkpoint_pair(directory, model_id, hashes, *, settings=None, environm
     best_epoch, score = best_row["epoch"], best_row["validation_mean_dice"]
     spec = MODELS[model_id]
     layout = parameter_layout(latest["model"])
-    expected = compatibility(model_id, spec, settings or latest["settings"], hashes,
-                             layout, environment if environment is not None else latest["environment"])
+    requested = settings or latest["settings"]
+    runtime = environment if environment is not None else latest["environment"]
+    expected = compatibility(model_id, spec, requested, hashes, layout, runtime)
     for state in (best, latest):
         if (state.get("experiment") != EXPERIMENT or state.get("checkpoint_schema") != SCHEMA
                 or state.get("model_id") != model_id or state.get("architecture") != spec
@@ -67,7 +69,8 @@ def read_checkpoint_pair(directory, model_id, hashes, *, settings=None, environm
                 or not all(key in state for key in ("optimizer", "scaler"))):
             raise DatasetError(f"{directory}: incompatible experiment, model or cache manifests")
         if (parameter_layout(state["model"]) != layout or state["compatibility"] != expected
-                or compatibility(model_id, spec, state["settings"], hashes, layout, state["environment"]) != expected):
+                or semantic_settings(state["settings"]) != semantic_settings(requested)
+                or relevant_versions(model_id, state["environment"]) != relevant_versions(model_id, runtime)):
             raise DatasetError(f"{directory}: training compatibility fingerprint differs")
     if best["epoch"] != best_epoch or best["history"] != history[:best_epoch]:
         raise DatasetError(f"{directory}: best checkpoint does not match the latest history")
@@ -110,6 +113,8 @@ def record_training(status, report, local, marker):
             status["checkpoint_status"] = "remote_verified"
         status.update(remote_status=receipt["status"],
                       verified_remote_ref=receipt["remote_ref"] if verified else receipt.get("last_verified_ref"))
+        if verified:
+            status.update(upload_seconds=receipt.get("upload_seconds"), verification_seconds=receipt.get("verification_seconds"))
 
 
 def prepare_experiments(root, directories, manifests, settings, *, environment, device, deadline, remote=None,
@@ -120,6 +125,7 @@ def prepare_experiments(root, directories, manifests, settings, *, environment, 
     statuses = {mid: {"model_id": mid, "status": "pending", "completed_epochs": 0,
                       "checkpoint_status": "unavailable"} for mid in MODELS}
     preflights = {}
+    calibrated = {}
     for mid in MODELS:
         options = settings[mid]
         local, reports = root / "checkpoints" / mid, root / mid
@@ -162,7 +168,17 @@ def prepare_experiments(root, directories, manifests, settings, *, environment, 
             if perf_counter() >= deadline:
                 raise BudgetStop
             operation = "GPU preflight"
+            dimension = MODELS[mid]["dim"]
+            if options["workers"] in (4, 8):
+                if dimension in calibrated:
+                    options["workers"], row["worker_calibration_model"] = calibrated[dimension]
+                else:
+                    row["calibrate_workers"] = True
             gpu_preflight(mid, options, directories, manifests, device, row, deadline=deadline)
+            if row.get("calibrate_workers"):
+                calibrated[dimension] = options["workers"], mid
+                row["worker_calibration_model"] = mid
+                print(f"{mid}: selected {options['workers']} DataLoader workers.", flush=True)
             if state is not None and parameter_layout(state["model"]) != row["parameter_layout"]:
                 raise DatasetError("Resumable model layout differs from the preflight model")
             row["status"] = "PASS"
@@ -175,6 +191,9 @@ def prepare_experiments(root, directories, manifests, settings, *, environment, 
             print(f"{mid}: {error}", flush=True)
             row.update(status="FAIL", reason=str(exc), operation=operation)
             statuses[mid].update(status="failed", error=error)
+            if isinstance(exc, (CleanupError, SubprocessCleanupError)):
+                statuses[mid]["failure_stage"] = "cleanup"
+                break
         finally:
             state = None
             gc.collect()
@@ -194,8 +213,6 @@ def run_experiments(root, directories, manifests, settings, preflights, statuses
                     device, deadline, remote=None, backup_every=3):
     """Train sequentially while time allows and save available reports after a safe stop."""
     require_kaggle()
-    from tqdm.auto import tqdm
-
     hashes = cache_hashes(directories)
 
     def persist():
@@ -205,96 +222,110 @@ def run_experiments(root, directories, manifests, settings, preflights, statuses
             "settings": settings, "cache_manifests": hashes, "backup_every_epochs": backup_every,
             "persistence": "private Kaggle Dataset" if remote else "session-local only", "models": rows,
         }, rows)
+        timings = [{"model_id": mid, "workers": settings[mid]["workers"], **status}
+                   for mid, status in statuses.items()]
+        write_report(root, "performance", {"environment": environment, "models": timings}, timings)
 
     persist()
     if any(row["status"] == "FAIL" for row in preflights.values()):
         print("Global preflight failed. Review preflight.json. Training blocked.", flush=True)
         return list(statuses.values())
 
-    with tqdm(MODELS, desc="Architectures", unit="model") as progress:
-        for mid in progress:
-            options = settings[mid]
-            progress.set_postfix(model=mid)
-            local, reports = root / "checkpoints" / mid, root / mid
-            status, probe = statuses[mid], preflights[mid]
-            if status["status"] == "completed" and (not remote or status["checkpoint_status"] == "remote_verified"):
-                continue
-            resume = None
-            try:
-                _, marker, resume = resolve_checkpoint([local], mid, hashes, settings=options, environment=environment)
+    for mid in MODELS:
+        options = settings[mid]
+        local, reports = root / "checkpoints" / mid, root / mid
+        status, probe = statuses[mid], preflights[mid]
+        if status["status"] == "completed" and (not remote or status["checkpoint_status"] == "remote_verified"):
+            continue
+        resume = None
+        try:
+            _, marker, resume = resolve_checkpoint([local], mid, hashes, settings=options, environment=environment)
 
-                def backup(generation, report, force):
+            def backup(generation, report, force):
+                record_training(status, report, local, generation)
+                persist()
+                if not remote or not (force or generation["epoch"] % backup_every == 0):
+                    return None
+                path = local / "remote-backup.json"
+                receipt = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+                if receipt.get("status") == "verified" and receipt.get("files") == generation["files"]:
+                    return None
+                try:
+                    return remote.backup(local, generation, reports)["persistence_seconds"]
+                except Exception as exc:
+                    status["failure_stage"] = "cleanup" if isinstance(exc, SubprocessCleanupError) else "remote_backup"
+                    print(f"{mid}: remote backup failed after epoch {generation['epoch']}. "
+                          f"Local checkpoint preserved. {exc}", flush=True)
+                    raise
+                finally:
                     record_training(status, report, local, generation)
                     persist()
-                    if not remote or not (force or generation["epoch"] % backup_every == 0):
-                        return None
-                    path = local / "remote-backup.json"
-                    receipt = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-                    if receipt.get("status") == "verified" and receipt.get("files") == generation["files"]:
-                        return None
-                    try:
-                        return remote.backup(local, generation, reports)["persistence_seconds"]
-                    finally:
-                        record_training(status, report, local, generation)
-                        persist()
 
-                if status["status"] == "completed":
-                    report = training_report(mid, MODELS[mid], options, resume, status="completed")
-                    write_report(reports, "training", report, report["history"])
-                    backup(marker, report, True)
-                    continue
-                history = resume["history"] if resume is not None else []
-                io_path = reports / "epoch_io.json"
-                io_history = ([row for row in json.loads(io_path.read_text(encoding="utf-8"))
-                               if row["epoch"] <= len(history)] if io_path.is_file() else [])
-                now = perf_counter()
-                remaining = deadline - now
-                required = epoch_time_required(history, io_history)
-                if probe["status"] != "PASS":
-                    stop_reason = f"preflight {probe['status']}: {probe.get('reason', 'required probe unavailable')}"
-                elif not epoch_fits(deadline, history, io_history, now=now):
-                    basis = "measured epoch and checkpoint time" if history else "minimum first-epoch attempt window"
-                    stop_reason = f"{basis} needs {required:.1f}s before reserve; {remaining:.1f}s remain"
-                else:
-                    stop_reason = None
-                if stop_reason is None:
-                    if not history:
-                        print(f"{mid}: first epoch admitted with {remaining:.1f}s until reserve "
-                              f"(minimum {required:.0f}s; preflight estimate {probe['epoch_estimate_seconds']:.1f}s "
-                              "is advisory).", flush=True)
-                    status["status"] = "running"
-                    persist()
-                    report = train(directories, manifests, local, settings=options, device=device, resume=resume,
-                                   model_id=mid, revision=revision, environment=environment, deadline=deadline,
-                                   reports=reports, preflight=probe, previous=marker, on_epoch=backup,
-                                   io_history=io_history)
-                    write_report(reports, "training", report, report["history"])
-                    marker = read_generation(local)
-                    record_training(status, report, local, marker)
-                    if report["status"] == "completed":
-                        continue
-                    stop_reason = report.get("stop_reason", "training paused before the next epoch")
-                elif resume is not None:
-                    report = training_report(mid, MODELS[mid], options, resume, status="interrupted")
-                if marker:
-                    backup(marker, report, True)
-                status["stop_reason"] = stop_reason
-                print(f"{mid}: run stopped. {stop_reason}.", flush=True)
-                if not any(item["completed_epochs"] for item in statuses.values()):
-                    error = ("No epoch has been committed. Review the timing above and Kaggle's available session "
-                             "time before rerunning.")
-                    status.update(status="failed", error=error)
-                    print(f"{mid}: {error}", flush=True)
-                break
-            except RUN_ERRORS as exc:
-                status.update(status="failed", error=str(exc))
-                print(f"{mid}: stopped. Committed local checkpoints retained. {exc}", flush=True)
-                break
-            finally:
-                resume = None
-                gc.collect()
-                torch.cuda.empty_cache()
+            if status["status"] == "completed":
+                report = training_report(mid, MODELS[mid], options, resume, status="completed")
+                write_report(reports, "training", report, report["history"])
+                backup(marker, report, True)
+                continue
+            history = resume["history"] if resume is not None else []
+            io_path = reports / "epoch_io.json"
+            io_history = ([row for row in json.loads(io_path.read_text(encoding="utf-8"))
+                           if row["epoch"] <= len(history)] if io_path.is_file() else [])
+            now = perf_counter()
+            remaining = deadline - now
+            required = epoch_time_required(history, io_history)
+            if probe["status"] != "PASS":
+                stop_reason = f"preflight {probe['status']}: {probe.get('reason', 'required probe unavailable')}"
+            elif not epoch_fits(deadline, history, io_history, now=now):
+                basis = "measured epoch and checkpoint time" if history else "minimum first-epoch attempt window"
+                stop_reason = f"{basis} needs {required:.1f}s before reserve; {remaining:.1f}s remain"
+            else:
+                stop_reason = None
+            if stop_reason is None:
+                if not history:
+                    print(f"{mid}: first epoch admitted with {remaining:.1f}s until reserve "
+                          f"(minimum {required:.0f}s; preflight estimate {probe['epoch_estimate_seconds']:.1f}s "
+                          "is advisory).", flush=True)
+                status["status"] = "running"
                 persist()
+                report = train(directories, manifests, local, settings=options, device=device, resume=resume,
+                               model_id=mid, revision=revision, environment=environment, deadline=deadline,
+                               reports=reports, preflight=probe, previous=marker, on_epoch=backup,
+                               io_history=io_history)
+                write_report(reports, "training", report, report["history"])
+                marker = read_generation(local)
+                record_training(status, report, local, marker)
+                if report["status"] == "completed":
+                    continue
+                stop_reason = report.get("stop_reason", "training paused before the next epoch")
+            elif resume is not None:
+                report = training_report(mid, MODELS[mid], options, resume, status="interrupted")
+            if marker:
+                backup(marker, report, True)
+            status["stop_reason"] = stop_reason
+            print(f"{mid}: run stopped. {stop_reason}.", flush=True)
+            if not any(item["completed_epochs"] for item in statuses.values()):
+                error = ("No epoch has been committed. Review the timing above and Kaggle's available session "
+                         "time before rerunning.")
+                status.update(status="failed", error=error)
+                status["failure_stage"] = "scheduling"
+                print(f"{mid}: {error}", flush=True)
+            break
+        except RUN_ERRORS as exc:
+            status.update(status="failed", error=str(exc))
+            if isinstance(exc, (CleanupError, SubprocessCleanupError)):
+                status["failure_stage"] = "cleanup"
+            status.setdefault("failure_stage", "training")
+            print(f"{mid}: stopped. Committed local checkpoints retained. {exc}", flush=True)
+            break
+        finally:
+            resume = None
+            cleanup_path = reports / "cleanup.json"
+            if cleanup_path.is_file():
+                cleanup = json.loads(cleanup_path.read_text(encoding="utf-8"))
+                status.update(cleanup_seconds=cleanup["seconds"], cleanup_status=cleanup["status"])
+            gc.collect()
+            torch.cuda.empty_cache()
+            persist()
     return list(statuses.values())
 
 

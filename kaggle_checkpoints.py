@@ -7,9 +7,10 @@ from pathlib import Path
 from pickle import UnpicklingError
 import re
 import shutil
+import signal
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, TemporaryFile
 from time import perf_counter, sleep
 
 from checkpoints import EXPERIMENT, atomic_json, file_entry, install_generation, validate_marker, verify_file
@@ -48,6 +49,27 @@ if (api.get_config_value("username") != os.environ["BRATS_KAGGLE_OWNER"]
 api.with_retry = submit_retry
 if sys.argv[3] == "create":
     api.dataset_status = create_status
+if sys.argv[3] == "privacy":
+    import json
+    from kagglesdk.datasets.types.dataset_api_service import ApiGetDatasetRequest
+
+    class DatasetVisibility:
+        @staticmethod
+        def prepare_from(response):
+            data = response.json()
+            return {key: data[key] for key in ("ref", "isPrivate") if key in data}
+
+    request = ApiGetDatasetRequest()
+    request.owner_slug, request.dataset_slug = sys.argv[4].split("/")
+    try:
+        with api.build_kaggle_client() as client:
+            data = client.http_client().call("datasets.DatasetApiService", "GetDataset", request, DatasetVisibility)
+        print(json.dumps(data))
+    except HTTPError as exc:
+        if exc.response is not None:
+            print(f"HTTP {exc.response.status_code}", file=sys.stderr)
+        sys.exit(1)
+    sys.exit(0)
 main()
 """
 
@@ -57,6 +79,10 @@ class PersistenceError(OSError):
 
 
 class PersistenceBudgetStop(PersistenceError):
+    pass
+
+
+class SubprocessCleanupError(PersistenceError):
     pass
 
 
@@ -79,16 +105,40 @@ class KaggleError(PersistenceError):
         self.ambiguous = ambiguous
 
 
+def run_owned(args, *, env, timeout):
+    """Bound the command and reap its own process group without draining subprocess pipes."""
+    linux = sys.platform == "linux"
+    with TemporaryFile() as out, TemporaryFile() as err:
+        process = subprocess.Popen(args, env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err,
+                                   start_new_session=linux)
+        try:
+            process.wait(timeout=timeout)
+        finally:
+            if linux:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+            elif process.poll() is None:
+                process.kill()
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                raise SubprocessCleanupError("Could not reap the owned Kaggle command after termination") from None
+        out.seek(0)
+        err.seek(0)
+        return subprocess.CompletedProcess(args, process.returncode, out.read().decode("utf-8", "replace"),
+                                           err.read().decode("utf-8", "replace"))
+
+
 def _cli(token, *args, timeout=None):
     command = args if args[0] == "config" else ("datasets", *args)
     submit = args[0] in ("create", "version")
-    launcher = [sys.executable, "-c", _SUBMIT_ONCE] if submit else ["kaggle"]
+    launcher = [sys.executable, "-c", _SUBMIT_ONCE] if submit or args[0] == "privacy" else ["kaggle"]
     try:
-        result = subprocess.run([*launcher, "-W", *command],
-                                env={**os.environ, "KAGGLE_API_TOKEN": token, "BRATS_KAGGLE_OWNER": OWNER},
-                                stdin=subprocess.DEVNULL,
-                                capture_output=True, text=True, encoding="utf-8", errors="replace",
-                                timeout=timeout or (600 if submit else 180))
+        result = run_owned([*launcher, "-W", *command],
+                           env={**os.environ, "KAGGLE_API_TOKEN": token, "BRATS_KAGGLE_OWNER": OWNER},
+                           timeout=timeout or (600 if submit else 180))
     except subprocess.TimeoutExpired:
         raise KaggleError(args[0], ambiguous=True) from None
     if result.returncode:
@@ -123,8 +173,12 @@ def checkpoint_store(*, deadline=None):
         if remaining <= 0:
             raise PersistenceBudgetStop("Session budget expired before installing the Kaggle CLI")
         try:
-            subprocess.run([sys.executable, "-m", "pip", "install", "-q", "kaggle==2.2.6"],
-                           check=True, timeout=min(remaining, 600))
+            result = run_owned([sys.executable, "-m", "pip", "install", "-q", "kaggle==2.2.6"],
+                               env=os.environ, timeout=min(remaining, 600))
+            if result.returncode:
+                raise PersistenceError("Kaggle CLI installation failed")
+        except SubprocessCleanupError:
+            raise
         except (OSError, subprocess.SubprocessError):
             if deadline is not None and perf_counter() >= deadline:
                 raise PersistenceBudgetStop("Session budget expired installing the Kaggle CLI") from None
@@ -233,15 +287,24 @@ class KaggleCheckpoints:
             raise KaggleError("status for dataset present in owner inventory", denied, ref=ref)
         raise PersistenceError(f"{ref}: Kaggle status disagrees with the owner inventory. Retry the notebook.")
 
-    def private(self, ref, directory):
-        try:
-            self.read("metadata", ref, "-p", str(directory))
-        except KaggleError as exc:
-            raise KaggleError("metadata (privacy check)", exc.status, ambiguous=exc.ambiguous, ref=ref) from None
-        path = directory / "dataset-metadata.json"
-        metadata = json.loads(path.read_text(encoding="utf-8"))
-        if metadata.get("isPrivate") is not True:
-            raise PersistenceError(f"{ref}: destination privacy could not be confirmed")
+    def private(self, ref):
+        """Check the exact owned dataset using GetDataset's explicit visibility field."""
+        for attempt in range(3):
+            try:
+                data = json.loads(self.command("privacy", ref))
+                if isinstance(data, dict) and data.get("ref") == ref:
+                    if data.get("isPrivate") is True:
+                        return
+                    if data.get("isPrivate") is False:
+                        raise PersistenceError(f"{ref}: destination is public; private backup refused")
+            except KaggleError as exc:
+                if exc.status in (401, 403) or attempt == 2:
+                    raise KaggleError("GetDataset (privacy check)", exc.status, ambiguous=exc.ambiguous, ref=ref) from None
+            except ValueError:
+                pass
+            if attempt < 2:
+                self.pause(2 ** (attempt + 1))
+        raise PersistenceError(f"{ref}: GetDataset did not confirm destination owner and privacy")
 
     def download(self, immutable_ref, name, directory):
         try:
@@ -286,24 +349,67 @@ class KaggleCheckpoints:
         atomic_json(receipt, {"status": status, "remote_ref": ref, "epoch": epoch,
                               "last_verified_ref": verified_ref, "last_verified_epoch": verified_epoch})
 
+    def publish(self, ref, target, staging, args):
+        """Submit once and reconcile only the expected immutable version."""
+        immutable = f"{ref}/{target}"
+        submission_error = None
+        try:
+            self.command(*args, "-p", str(staging), "-r", "skip", "-t", "-q")
+        except KaggleError as exc:
+            submission_error = KaggleError(args[0], exc.status, ambiguous=exc.ambiguous, ref=immutable)
+            if not exc.ambiguous and exc.status not in (409, 429, 500, 502, 503, 504):
+                raise submission_error from None
+        try:
+            self.wait(ref, target)
+        except SubprocessCleanupError:
+            raise
+        except PersistenceError as exc:
+            if submission_error:
+                raise PersistenceError(f"{submission_error} Reconciliation failed. {exc}") from None
+            raise
+
+    def remote_marker(self, immutable, folder):
+        try:
+            path = self.download(immutable, "recovery.json", folder)
+        except KaggleError as exc:
+            if exc.status not in (403, 404) or not immutable.endswith("/1"):
+                raise
+            try:
+                stub = self.download(immutable, "checkpoint-dataset.json", folder)
+            except KaggleError:
+                raise exc from None
+            if json.loads(stub.read_text(encoding="utf-8")) != {"dataset": immutable.rsplit("/", 1)[0]}:
+                raise PersistenceError(f"{immutable}: unexpected checkpoint dataset placeholder")
+            stub.unlink()
+            return None
+        marker = validate_marker(json.loads(path.read_text(encoding="utf-8")))
+        path.unlink()
+        return marker
+
     def backup(self, directory, marker, reports):
-        """Publish one generation privately and return a receipt after pinned byte verification."""
+        """Create a harmless private placeholder before publishing any checkpoint bytes."""
         ref = self.ref(marker["model_id"])
         started = perf_counter()
         receipt = directory / "remote-backup.json"
         status, current = self.status(ref)
         if status not in ("missing", "ready"):
             raise PersistenceError(f"{ref}: existing dataset is {status}; local checkpoint retained")
-        target = current + 1
-        immutable = f"{ref}/{target}"
         with TemporaryDirectory(dir=directory, prefix="upload-") as temp:
             staging = Path(temp)
-            if current:
-                self.private(ref, staging)
-                prior = staging / "recovery.json"
-                self.download(f"{ref}/{current}", prior.name, staging)
-                previous = validate_marker(json.loads(prior.read_text(encoding="utf-8")))
-                prior.unlink()
+            atomic_json(staging / "dataset-metadata.json", {
+                "id": ref, "title": f"BraTS2020 comparison v1 {marker['model_id']}",
+                "licenses": [{"name": "other"}], "isPrivate": True,
+                "description": "Private BraTS2020 model checkpoint recovery. Subject to source data-use terms.",
+            })
+            if status == "missing":
+                stub = staging / "checkpoint-dataset.json"
+                atomic_json(stub, {"dataset": ref})
+                self.publish(ref, 1, staging, ["create"])
+                stub.unlink()
+                current = 1
+            self.private(ref)
+            previous = self.remote_marker(f"{ref}/{current}", staging)
+            if previous is not None:
                 if (previous.get("remote_ref") != f"{ref}/{current}"
                         or previous["model_id"] != marker["model_id"]
                         or previous["compatibility"] != marker["compatibility"]
@@ -312,15 +418,17 @@ class KaggleCheckpoints:
                 if previous["epoch"] >= marker["epoch"]:
                     same = previous["files"] == marker["files"]
                     try:
-                        verified = self._verify(directory, receipt if same else staging / "other-receipt.json",
-                                                staging, previous, started)
+                        verified = self._verify(receipt if same else staging / "other-receipt.json",
+                                                staging, previous, started, manifest_checked=True)
                     except DamagedBackup:
-                        pass  # Repair a demonstrably corrupt version without deleting the old versions.
+                        pass
                     else:
                         if not same:
                             raise PersistenceError(f"{ref}: an independent checkpoint already exists at this or a later epoch")
                         return verified
 
+            target = current + 1
+            immutable = f"{ref}/{target}"
             entries = {entry["name"]: entry for entry in marker["files"].values()}
             if not all(verify_file(directory / name, entry) for name, entry in entries.items()):
                 raise PersistenceError("Cannot upload an unverified local generation")
@@ -336,40 +444,23 @@ class KaggleCheckpoints:
                        [file_entry(staging / name) for name in ("training.json", "training.csv")
                         if (staging / name).is_file()]}
             atomic_json(staging / "recovery.json", payload)
-            atomic_json(staging / "dataset-metadata.json", {
-                "id": ref, "title": f"BraTS2020 comparison v1 {marker['model_id']}",
-                "licenses": [{"name": "other"}], "isPrivate": True,
-                "description": "Private BraTS2020 model checkpoint recovery. Subject to source data-use terms.",
-            })
             self.record_attempt(receipt, "upload_requested", immutable, marker["epoch"])
             print(f"{marker['model_id']}: remote upload requested for epoch {marker['epoch']}", flush=True)
-            args = ["create"] if not current else ["version", "-m", f"Checkpoint epoch {marker['epoch']}"]
-            submission_error = None
-            try:
-                self.command(*args, "-p", str(staging), "-r", "skip", "-t", "-q")
-            except KaggleError as exc:
-                error = KaggleError(args[0], exc.status, ambiguous=exc.ambiguous, ref=immutable)
-                if not exc.ambiguous and exc.status not in (409, 429, 500, 502, 503, 504):
-                    raise error from None
-                # A submission may already have created a version. Reconcile without replaying it.
-                submission_error = error
-            try:
-                self.wait(ref, target)
-            except PersistenceError as exc:
-                if submission_error:
-                    raise PersistenceError(f"{submission_error} Reconciliation failed. {exc}") from None
-                raise
-            return self._verify(directory, receipt, staging, payload, started)
+            upload_started = perf_counter()
+            self.publish(ref, target, staging, ["version", "-m", f"Checkpoint epoch {marker['epoch']}"])
+            return self._verify(receipt, staging, payload, started, upload_seconds=perf_counter() - upload_started)
 
-    def _verify(self, directory, receipt, staging, payload, started):
+    def _verify(self, receipt, staging, payload, started, *, upload_seconds=None, manifest_checked=False):
+        verify_started = perf_counter()
         ref, pinned = payload["remote_ref"].rsplit("/", 1)[0], payload["remote_ref"]
         self.record_attempt(receipt, "upload_completed", pinned, payload["epoch"])
         with TemporaryDirectory(dir=staging, prefix="verify-") as temp:
             folder = Path(temp)
-            self.private(ref, folder)
-            manifest = self.download(pinned, "recovery.json", folder)
-            if json.loads(manifest.read_text(encoding="utf-8")) != payload:
-                raise DamagedBackup(f"{pinned}: remote recovery manifest differs")
+            if not manifest_checked:
+                self.private(ref)
+                manifest = self.download(pinned, "recovery.json", folder)
+                if json.loads(manifest.read_text(encoding="utf-8")) != payload:
+                    raise DamagedBackup(f"{pinned}: remote recovery manifest differs")
             entries = {e["name"]: e for e in (*payload["files"].values(), *payload.get("reports", []))}
             for name, entry in entries.items():
                 if name not in {e["name"] for e in payload["files"].values()} | {"training.json", "training.csv"}:
@@ -378,7 +469,8 @@ class KaggleCheckpoints:
                 if not verify_file(path, entry):
                     raise DamagedBackup(f"{pinned}: checksum or size mismatch for {name}")
                 path.unlink()
-        state = {**payload, "status": "verified", "persistence_seconds": perf_counter() - started}
+        state = {**payload, "status": "verified", "persistence_seconds": perf_counter() - started,
+                 "upload_seconds": upload_seconds, "verification_seconds": perf_counter() - verify_started}
         atomic_json(receipt, state)
         print(f"{payload['model_id']}: remote artifact verified at {pinned}", flush=True)
         return state
@@ -392,14 +484,18 @@ class KaggleCheckpoints:
         if status != "ready":
             raise PersistenceError(f"{ref}: cannot recover while dataset is {status}")
         destination.parent.mkdir(parents=True, exist_ok=True)
+        self.private(ref)
         failures = []
         for candidate in range(version, max(0, version - 2), -1):
             immutable = f"{ref}/{candidate}"
             with TemporaryDirectory(dir=destination.parent, prefix="recovery-") as temp:
                 directory = Path(temp)
-                self.private(ref, directory)
                 try:
-                    marker = validate_marker(json.loads(self.download(immutable, "recovery.json", directory).read_text(encoding="utf-8")))
+                    marker = self.remote_marker(immutable, directory)
+                    if marker is None:
+                        if version == 1:
+                            return False
+                        continue
                     if marker.get("remote_ref") != immutable or marker["model_id"] != model_id:
                         raise DatasetError("Recovery metadata points to a different dataset version or model")
                     if marker["epoch"] < minimum_epoch:

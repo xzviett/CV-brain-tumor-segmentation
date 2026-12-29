@@ -3,6 +3,7 @@ from io import StringIO
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from time import perf_counter
@@ -10,13 +11,17 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import MagicMock, patch
 
+import numpy as np
 import torch
 
-from baseline import epoch_fits, epoch_time_required, epoch_workload, estimate_epoch, probe_timings
+from baseline import (batched_sliding, checked_loss, close_loader, epoch_fits, epoch_time_required,
+                      epoch_workload, estimate_epoch, patient_metrics, probe_timings, select_workers,
+                      sliding_logits, training_report)
+from baseline import validation_dice, write_report
 from checkpoints import EXPERIMENT, SCHEMA, checkpoint_paths, commit_generation, compatibility, parameter_layout, read_generation
 from config import DatasetError
 from experiments import compare_models, prepare_experiments, read_checkpoint_pair, resolve_checkpoint, run_experiments, settings_for
-from kaggle_checkpoints import OWNER, KaggleCheckpoints, KaggleError, PersistenceError, _cli
+from kaggle_checkpoints import OWNER, KaggleCheckpoints, KaggleError, PersistenceError, _cli, run_owned
 from models.segmentation import MODELS
 
 
@@ -37,6 +42,143 @@ def state(epoch, best, *, model_id="unet3d", epochs=20, duration=1):
 
 
 class ReliabilityTests(TestCase):
+    def test_batch_accumulation_and_worker_selection(self):
+        total = torch.zeros((), dtype=torch.float64)
+        losses = [(torch.tensor(0.3), 2), (torch.tensor(0.6), 1)]
+        for loss, size in losses:
+            total.add_(loss, alpha=size)
+        self.assertAlmostEqual(checked_loss(total, 3), sum(float(loss) * size for loss, size in losses) / 3)
+        with self.assertRaisesRegex(DatasetError, "non-finite"):
+            checked_loss(torch.tensor(float("nan")), 3)
+        trials = [{"workers": count, "training_probe_seconds": timing}
+                  for count, timing in ((4, [1, 1, 50]), (8, [2, 2, 2]), (8, [2, 2, 2]), (4, [1, 1, 1]))]
+        rng = torch.get_rng_state().clone()
+        self.assertEqual(select_workers(trials), 4)
+        self.assertEqual(select_workers([trials[1]]), 8)
+        torch.testing.assert_close(torch.get_rng_state(), rng)
+
+    def test_fast_validation_dice_and_batched_gaussian_sliding_match_reference(self):
+        label = np.array([0, 1, 2, 4], dtype=np.uint8)
+        for truth in (label[::-1], label.copy(), np.zeros_like(label)):
+            self.assertEqual(validation_dice(label, truth), patient_metrics(label, truth, None, hd95=False))
+        images = torch.arange(4 * 5**3, dtype=torch.float32).reshape(1, 4, 5, 5, 5)
+        expected = sliding_logits(torch.clone, images, (4, 4, 4), "cpu")
+        actual = sliding_logits(torch.clone, images, (4, 4, 4), "cpu", batched_sliding(2))
+        torch.testing.assert_close(actual, expected, atol=0, rtol=0)
+
+    def test_visibility_retries_missing_fields_and_rejects_wrong_or_public_destination(self):
+        store = KaggleCheckpoints("mock-secret")
+        ref = store.ref("unet2d")
+        with (patch.object(store, "pause") as pause, patch.object(store, "command", side_effect=[
+                '{"isPrivate": true}', json.dumps({"ref": ref}), json.dumps({"ref": ref, "isPrivate": True}),
+        ])):
+            store.private(ref)
+            self.assertEqual([call.args[0] for call in pause.call_args_list], [2, 4])
+        with patch.object(store, "command", return_value=json.dumps({"ref": ref, "isPrivate": False})):
+            with self.assertRaisesRegex(PersistenceError, "destination is public"):
+                store.private(ref)
+
+    def test_preincident_epoch_three_is_recovered_from_legacy_private_version_one(self):
+        store = KaggleCheckpoints("mock-secret")
+        mid = "unet2d"
+        ref = store.ref(mid)
+        fixture = state(3, 3, model_id=mid)
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            marker = commit_generation(root, fixture, None)
+            payload = {**marker, "remote_ref": f"{ref}/1", "reports": []}
+            payloads = {e["name"]: (root / e["name"]).read_bytes() for e in marker["files"].values()}
+            payloads["recovery.json"] = json.dumps(payload).encode()
+
+            def api(*args):
+                if args == ("config", "view"):
+                    return f"- username: {OWNER}\n- auth_method: ACCESS_TOKEN"
+                if args[0] == "status":
+                    return '{"status": "ready", "current_version_number": 1}'
+                if args[0] == "privacy":
+                    return json.dumps({"ref": ref, "isPrivate": True})
+                self.assertEqual(args[:2], ("download", f"{ref}/1"))
+                Path(args[-1], args[3]).write_bytes(payloads[args[3]])
+
+            def admit(directory):
+                return read_checkpoint_pair(directory, mid, fixture["cache_manifests"],
+                                            environment=fixture["environment"])
+
+            destination = root / "restored"
+            with patch.object(store, "command", side_effect=api):
+                self.assertTrue(store.recover(mid, 1, destination, admit))
+            self.assertEqual(admit(destination)["epoch"] + 1, 4)
+
+    def test_process_timeout_reaps_owned_child(self):
+        launch, children = subprocess.Popen, []
+
+        def start(*args, **kwargs):
+            child = launch(*args, **kwargs)
+            children.append(child)
+            return child
+
+        with patch("kaggle_checkpoints.subprocess.Popen", side_effect=start):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                run_owned([sys.executable, "-c", "import time; time.sleep(30)"], env=os.environ, timeout=0.15)
+        self.assertIsNotNone(children[0].returncode)
+        result = run_owned([sys.executable, "-c", "print('ready')"], env=os.environ, timeout=5)
+        self.assertEqual((result.returncode, result.stdout.strip()), (0, "ready"))
+
+    def test_loader_shutdown_is_bounded_and_reaps_stragglers(self):
+        worker = MagicMock()
+        worker.is_alive.side_effect = [True, False]
+        iterator = SimpleNamespace(_workers=[worker], _shutdown_workers=MagicMock())
+        loader = SimpleNamespace(_iterator=iterator)
+        self.assertGreaterEqual(close_loader(loader, "test"), 0)
+        self.assertIsNone(loader._iterator)
+        iterator._shutdown_workers.assert_called_once()
+        worker.kill.assert_called_once()
+        self.assertLessEqual(worker.join.call_args.kwargs["timeout"], 5)
+
+    def test_epoch_three_privacy_failure_keeps_commit_cleans_and_fails_notebook(self):
+        mid = "unet2d"
+        fixture = state(3, 3, model_id=mid)
+        options = {name: settings_for(name) for name in MODELS}
+        statuses = {name: {"model_id": name, "status": "pending", "completed_epochs": 0} for name in MODELS}
+        probes = {name: {"status": "PASS", "epoch_estimate_seconds": 1} for name in MODELS}
+        remote = MagicMock()
+        remote.backup.side_effect = PersistenceError("GetDataset did not confirm destination owner and privacy")
+        notebook = json.loads((Path(__file__).resolve().parents[1] / "notebooks/04_baseline_training.ipynb").read_text(encoding="utf8"))
+        summary = next(cell for cell in notebook["cells"] if cell["id"] == "summary")
+
+        def train_three(_directories, _manifests, local, *, reports, on_epoch, **_):
+            local.mkdir(parents=True)
+            marker = None
+            try:
+                for epoch in range(1, 4):
+                    checkpoint = state(epoch, epoch, model_id=mid)
+                    marker = commit_generation(local, checkpoint, marker)
+                    report = training_report(mid, MODELS[mid], options[mid], checkpoint, status="interrupted")
+                    write_report(reports, "training", report, report["history"])
+                    on_epoch(marker, report, False)
+            finally:
+                seconds = close_loader(SimpleNamespace(_iterator=None), mid)
+                write_report(reports, "cleanup", {"status": "completed", "seconds": seconds}, [])
+
+        with (TemporaryDirectory() as temp, patch("experiments.require_kaggle"),
+              patch("experiments.cache_hashes", return_value=fixture["cache_manifests"]),
+              patch("experiments.train", side_effect=train_three) as train):
+            root = Path(temp)
+            rows = run_experiments(root, {}, {}, options, probes, statuses, revision="a" * 64,
+                                   environment=fixture["environment"], device="cuda", deadline=perf_counter() + 600,
+                                   remote=remote)
+            self.assertEqual(read_generation(root / "checkpoints" / mid)["epoch"], 3)
+            self.assertEqual(rows[0]["failure_stage"], "remote_backup")
+            self.assertEqual(rows[0]["cleanup_status"], "completed")
+            self.assertTrue((root / "performance.csv").is_file())
+            scope = {"root": root, "rows": rows, "EXPERIMENT": EXPERIMENT, "revision": "a" * 64, "HOURS": 8,
+                     "SAFETY_MINUTES": 30, "STARTED": perf_counter(), "json": json, "perf_counter": perf_counter}
+            with self.assertRaisesRegex(RuntimeError, "failed for unet2d"):
+                exec(compile("".join(summary["source"]), "notebook summary", "exec"), scope)
+            self.assertEqual(json.loads((root / "session.json").read_text())["status"], "failed")
+        remote.backup.assert_called_once()
+        train.assert_called_once()
+
     def test_transaction_staging_failures_preserve_previous(self):
         with TemporaryDirectory() as temp:
             folder = Path(temp)
@@ -303,7 +445,7 @@ class ReliabilityTests(TestCase):
     def test_cli_auth_and_status_errors_never_echo_output_or_the_token(self):
         for response, code in (("403 Client Error: mock-secret", 403),
                                ("Authentication required to call the Kaggle API.\nmock-secret", 401)):
-            with patch("kaggle_checkpoints.subprocess.run", return_value=MagicMock(
+            with patch("kaggle_checkpoints.run_owned", return_value=MagicMock(
                     returncode=1, stdout=response, stderr="")) as cli:
                 with self.assertRaises(KaggleError) as raised:
                     _cli("mock-secret", "status", KaggleCheckpoints.ref("unet2d"), "--format", "json")
@@ -323,7 +465,7 @@ class ReliabilityTests(TestCase):
             main=MagicMock(),
         )
         original_retry = cli.api.with_retry
-        with patch("kaggle_checkpoints.subprocess.run", return_value=MagicMock(returncode=0, stdout="")) as run:
+        with patch("kaggle_checkpoints.run_owned", return_value=MagicMock(returncode=0, stdout="")) as run:
             _cli("mock-secret", "create", "-q")
         argv = run.call_args.args[0]
         modules = {"kaggle.cli": cli, "requests.exceptions": SimpleNamespace(HTTPError=HTTPError)}
@@ -487,8 +629,8 @@ class ReliabilityTests(TestCase):
                     if ready != "ready":
                         raise KaggleError("status", 403)
                     return json.dumps({"status": "ready", "current_version_number": len(versions)})
-                if action == "metadata":
-                    Path(args[-1], "dataset-metadata.json").write_text(json.dumps({"isPrivate": private}))
+                if action == "privacy":
+                    return json.dumps({"ref": args[1], "isPrivate": private})
                 if action in ("create", "version"):
                     folder = Path(args[args.index("-p") + 1])
                     uploads.append(args)
@@ -498,27 +640,36 @@ class ReliabilityTests(TestCase):
                     versions[len(versions) + 1] = {p.name: p.read_bytes() for p in folder.iterdir()}
                     if action == "create":
                         self.assertIs(json.loads((folder / "dataset-metadata.json").read_text())["isPrivate"], True)
+                        self.assertEqual({p.name for p in folder.iterdir()},
+                                         {"dataset-metadata.json", "checkpoint-dataset.json"})
                         raise KaggleError("create", 503, ambiguous=True)
                 if action == "download":
                     version = int(args[1].rsplit("/", 1)[1])
                     name = args[3]
+                    if name not in versions[version]:
+                        raise KaggleError("download", 404)
                     content = versions[version][name]
-                    if corrupt and name.endswith(".pt") and version == 2:
+                    if corrupt and name.endswith(".pt") and version == 3:
                         content = b"damaged"
                     Path(args[-1], name).write_bytes(content)
 
             visible = False
             with patch.object(store, "command", side_effect=fake), patch.object(store, "pause") as poll:
                 private = False
-                with self.assertRaisesRegex(PersistenceError, "privacy"):
+                with self.assertRaisesRegex(PersistenceError, "destination is public"):
                     store.backup(root, first, root)
-                with self.assertRaisesRegex(PersistenceError, "privacy"):
+                with self.assertRaisesRegex(PersistenceError, "destination is public"):
                     store.backup(root, first, root)
                 self.assertEqual(len(uploads), 1)
                 self.assertEqual(poll.call_count, 2)
                 private = True
+                verified = store.backup(root, first, root)
+                self.assertEqual(verified["status"], "verified")
+                self.assertEqual(verified["remote_ref"].rsplit("/", 1)[1], "2")
+                self.assertGreaterEqual(verified["verification_seconds"], 0)
+                self.assertEqual(len(uploads), 2)
                 self.assertEqual(store.backup(root, first, root)["status"], "verified")
-                self.assertEqual(len(uploads), 1)
+                self.assertEqual(len(uploads), 2)
                 second = commit_generation(root, state(2, 2, model_id="unet2d"), first)
                 corrupt = True
                 with self.assertRaisesRegex(PersistenceError, "checksum"):
@@ -532,7 +683,7 @@ class ReliabilityTests(TestCase):
                 self.assertTrue(store.recover("unet2d", 1, recovered, admit))
                 self.assertIn(EXPERIMENT, store.ref("unet2d"))
                 self.assertEqual(read_generation(recovered)["epoch"], 1)
-                self.assertEqual(json.loads((recovered / "remote-backup.json").read_text())["remote_ref"].split("/")[-1], "1")
+                self.assertEqual(json.loads((recovered / "remote-backup.json").read_text())["remote_ref"].split("/")[-1], "2")
             with patch.object(store, "command", side_effect=KaggleError("status", 503)) as api, patch.object(store, "pause") as pause:
                 with self.assertRaises(KaggleError):
                     store.read("status", "mock")
@@ -546,4 +697,4 @@ class ReliabilityTests(TestCase):
                 with self.assertRaisesRegex(KaggleError, "403"):
                     store.backup(root, second, root)
                 self.assertEqual(read_generation(root), second)
-                self.assertEqual(json.loads((root / "remote-backup.json").read_text())["status"], "upload_requested")
+                self.assertEqual(json.loads((root / "remote-backup.json").read_text())["status"], "upload_completed")
