@@ -9,13 +9,13 @@ from time import perf_counter
 import torch
 
 from baseline import (
-    BASELINE, BudgetStop, CleanupError, cache_hashes, epoch_fits, epoch_time_required, evaluate_best, gpu_preflight, train,
-    training_report, write_report,
+    BASELINE, BudgetStop, CleanupError, cache_hashes, current_epoch_timings, epoch_fits, epoch_time_required,
+    evaluate_best, gpu_preflight, train, training_report, write_report,
 )
 from checkpoints import (EXPERIMENT, SCHEMA, checkpoint_paths, compatibility, parameter_layout, read_generation,
-                         relevant_versions, semantic_settings)
+                         patch_transition, relevant_versions, semantic_settings)
 from config import DatasetError
-from dataloader import require_kaggle
+from dataloader import LEGACY_PATCH_SAMPLES, PATCH_SAMPLES, require_kaggle
 from kaggle_checkpoints import KaggleCheckpoints, PersistenceBudgetStop, SubprocessCleanupError
 from models.segmentation import MODELS
 
@@ -34,7 +34,7 @@ def settings_for(model_id, *, epochs=BASELINE["epochs"], workers=BASELINE["worke
         if type(options[key]) is not int or options[key] < minimum:
             raise DatasetError(f"{model_id}: {key} must be an integer >= {minimum}")
     workers = options["workers"]
-    return {**options, "patch_size": spec.get("patch"), "samples_per_epoch": 516 if spec["dim"] == 3 else None,
+    return {**options, "patch_size": spec.get("patch"), "samples_per_epoch": PATCH_SAMPLES if spec["dim"] == 3 else None,
             "prefetch_factor": 2 if workers else None, "persistent_workers": workers > 0,
             "pin_memory": True, "optimizer": "Adam", "weight_decay": 0, "betas": (0.9, 0.999), "amp": True}
 
@@ -60,7 +60,32 @@ def read_checkpoint_pair(directory, model_id, hashes, *, settings=None, environm
     layout = parameter_layout(latest["model"])
     requested = settings or latest["settings"]
     runtime = environment if environment is not None else latest["environment"]
-    expected = compatibility(model_id, spec, requested, hashes, layout, runtime)
+    candidates = {requested["samples_per_epoch"]: requested}
+    if spec["dim"] == 3 and requested["samples_per_epoch"] == PATCH_SAMPLES:
+        candidates[LEGACY_PATCH_SAMPLES] = {**requested, "samples_per_epoch": LEGACY_PATCH_SAMPLES}
+    fingerprints = {count: compatibility(model_id, spec, options, hashes, layout, runtime)
+                    for count, options in candidates.items()}
+    latest_count = latest["settings"]["samples_per_epoch"]
+    transition = latest.get("patch_transition")
+    if transition is not None:
+        boundary = transition["first_new_epoch"] - 1
+        if (spec["dim"] != 3 or latest_count != PATCH_SAMPLES or not 1 <= boundary < latest["epoch"]
+                or transition["previous_samples_per_epoch"] != LEGACY_PATCH_SAMPLES
+                or transition["new_samples_per_epoch"] != PATCH_SAMPLES
+                or transition["previous_compatibility"] != fingerprints.get(LEGACY_PATCH_SAMPLES)
+                or transition["global_batch_size"] != latest["settings"]["batch_size"]
+                or transition["execution_strategy"] != history[boundary].get("execution_strategy")
+                or transition["execution_strategy"] not in ("single_gpu", "data_parallel")
+                or transition["optimizer_steps_before_transition"] !=
+                sum(row["optimization_steps"] for row in history[:boundary])):
+            raise DatasetError(f"{directory}: invalid patch sampling transition")
+    if marker.get("patch_transition") != transition:
+        raise DatasetError(f"{directory}: patch sampling transition differs from commit marker")
+    if spec["dim"] == 3 and any(
+        row["samples"] != (LEGACY_PATCH_SAMPLES if transition and row["epoch"] <= boundary else latest_count)
+        for row in history
+    ):
+        raise DatasetError(f"{directory}: epoch sample counts disagree with the checkpoint protocol")
     for state in (best, latest):
         if (state.get("experiment") != EXPERIMENT or state.get("checkpoint_schema") != SCHEMA
                 or state.get("model_id") != model_id or state.get("architecture") != spec
@@ -68,15 +93,19 @@ def read_checkpoint_pair(directory, model_id, hashes, *, settings=None, environm
                 or state["best_validation_mean_dice"] != score
                 or not all(key in state for key in ("optimizer", "scaler"))):
             raise DatasetError(f"{directory}: incompatible experiment, model or cache manifests")
-        if (parameter_layout(state["model"]) != layout or state["compatibility"] != expected
-                or semantic_settings(state["settings"]) != semantic_settings(requested)
+        count = state["settings"]["samples_per_epoch"]
+        # A retained best archive can predate the one-way sampling transition.
+        expected_count = LEGACY_PATCH_SAMPLES if transition and state["epoch"] <= boundary else latest_count
+        if (count != expected_count or count not in candidates or parameter_layout(state["model"]) != layout
+                or state["compatibility"] != fingerprints[count]
+                or semantic_settings(state["settings"]) != semantic_settings(candidates[count])
                 or relevant_versions(model_id, state["environment"]) != relevant_versions(model_id, runtime)):
             raise DatasetError(f"{directory}: training compatibility fingerprint differs")
     if best["epoch"] != best_epoch or best["history"] != history[:best_epoch]:
         raise DatasetError(f"{directory}: best checkpoint does not match the latest history")
     if (marker["model_id"] != model_id or marker["epoch"] != latest["epoch"] or marker["best_epoch"] != best_epoch
             or marker["best_validation_mean_dice"] != score or marker["cache_manifests"] != hashes
-            or marker["compatibility"] != expected):
+            or marker["compatibility"] != latest["compatibility"]):
         raise DatasetError(f"{directory}: commit marker disagrees with checkpoint state")
     return latest
 
@@ -156,7 +185,7 @@ def prepare_experiments(root, directories, manifests, settings, *, environment, 
                 raise error
             if state is not None:
                 completed = state["epoch"] == options["epochs"]
-                report = training_report(mid, MODELS[mid], options, state,
+                report = training_report(mid, MODELS[mid], state["settings"], state,
                                          status="completed" if completed else "interrupted")
                 record_training(statuses[mid], report, local, marker)
                 path = reports / "training.json"
@@ -262,7 +291,7 @@ def run_experiments(root, directories, manifests, settings, preflights, statuses
                     persist()
 
             if status["status"] == "completed":
-                report = training_report(mid, MODELS[mid], options, resume, status="completed")
+                report = training_report(mid, MODELS[mid], resume["settings"], resume, status="completed")
                 write_report(reports, "training", report, report["history"])
                 backup(marker, report, True)
                 continue
@@ -272,17 +301,19 @@ def run_experiments(root, directories, manifests, settings, preflights, statuses
                            if row["epoch"] <= len(history)] if io_path.is_file() else [])
             now = perf_counter()
             remaining = deadline - now
-            required = epoch_time_required(history, io_history)
+            transition = patch_transition(resume, options)
+            measured, measured_io = current_epoch_timings(history, io_history, transition)
+            required = epoch_time_required(measured, measured_io)
             if probe["status"] != "PASS":
                 stop_reason = f"preflight {probe['status']}: {probe.get('reason', 'required probe unavailable')}"
-            elif not epoch_fits(deadline, history, io_history, now=now):
-                basis = "measured epoch and checkpoint time" if history else "minimum first-epoch attempt window"
+            elif not epoch_fits(deadline, measured, measured_io, now=now):
+                basis = "measured epoch and checkpoint time" if measured else "minimum first-epoch attempt window"
                 stop_reason = f"{basis} needs {required:.1f}s before reserve; {remaining:.1f}s remain"
             else:
                 stop_reason = None
             if stop_reason is None:
-                if not history:
-                    print(f"{mid}: first epoch admitted with {remaining:.1f}s until reserve "
+                if not measured:
+                    print(f"{mid}: first epoch under the active protocol admitted with {remaining:.1f}s until reserve "
                           f"(minimum {required:.0f}s; preflight estimate {probe['epoch_estimate_seconds']:.1f}s "
                           "is advisory).", flush=True)
                 status["status"] = "running"
@@ -298,7 +329,7 @@ def run_experiments(root, directories, manifests, settings, preflights, statuses
                     continue
                 stop_reason = report.get("stop_reason", "training paused before the next epoch")
             elif resume is not None:
-                report = training_report(mid, MODELS[mid], options, resume, status="interrupted")
+                report = training_report(mid, MODELS[mid], resume["settings"], resume, status="interrupted")
             if marker:
                 backup(marker, report, True)
             status["stop_reason"] = stop_reason

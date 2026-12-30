@@ -18,21 +18,25 @@ from baseline import (batched_sliding, checked_loss, close_loader, epoch_fits, e
                       epoch_workload, estimate_epoch, patient_metrics, probe_timings, select_workers,
                       sliding_logits, training_report)
 from baseline import validation_dice, write_report
-from checkpoints import EXPERIMENT, SCHEMA, checkpoint_paths, commit_generation, compatibility, parameter_layout, read_generation
+from checkpoints import (EXPERIMENT, SCHEMA, checkpoint_paths, commit_generation, compatibility,
+                         parameter_layout, patch_transition, read_generation)
 from config import DatasetError
+from dataloader import LEGACY_PATCH_SAMPLES, PATCH_SAMPLES
 from experiments import compare_models, prepare_experiments, read_checkpoint_pair, resolve_checkpoint, run_experiments, settings_for
 from kaggle_checkpoints import OWNER, KaggleCheckpoints, KaggleError, PersistenceError, _cli, run_owned
 from models.segmentation import MODELS
 
 
-def state(epoch, best, *, model_id="unet3d", epochs=20, duration=1):
+def state(epoch, best, *, model_id="unet3d", epochs=20, duration=1, legacy=False):
     settings = settings_for(model_id, epochs=epochs)
+    if legacy:
+        settings["samples_per_epoch"] = LEGACY_PATCH_SAMPLES
     model = {"layer": torch.ones(2)}
     hashes = {"training": "a" * 64}
     env = {"torch": "2.10.0+cu128"}
     history = [{"epoch": ep, "validation_mean_dice": 0.5 if ep == best else 0.4,
                 "epoch_seconds": duration, "training_batch_seconds": 1, "validation_seconds": 1,
-                "optimization_steps": 1, "samples": 2, "batches": 1, "peak_gpu_allocated_bytes": 1}
+                "optimization_steps": 1, "samples": settings["samples_per_epoch"] or 2, "batches": 1, "peak_gpu_allocated_bytes": 1}
                for ep in range(1, epoch + 1)]
     return {"experiment": EXPERIMENT, "model_id": model_id, "epoch": epoch, "best_epoch": best, "model": model,
             "optimizer": {}, "scaler": {}, "checkpoint_schema": SCHEMA, "architecture": MODELS[model_id],
@@ -42,6 +46,59 @@ def state(epoch, best, *, model_id="unet3d", epochs=20, duration=1):
 
 
 class ReliabilityTests(TestCase):
+    def test_one_way_patch_migration_preserves_old_best_and_publishes_a_new_version(self):
+        old = state(2, 2, legacy=True)
+        upgraded = state(3, 2)
+        upgraded["history"] = old["history"] + [{**upgraded["history"][-1], "execution_strategy": "data_parallel"}]
+        upgraded["patch_transition"] = {**patch_transition(old, upgraded["settings"]),
+                                        "global_batch_size": 2, "execution_strategy": "data_parallel"}
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            marker = commit_generation(root, old, None)
+            ref = KaggleCheckpoints.ref("unet3d")
+            hashes = old["cache_manifests"]
+            settings = upgraded["settings"]
+            restored = read_checkpoint_pair(root, "unet3d", hashes, settings=settings)
+            self.assertEqual(restored["epoch"], 2)
+            self.assertEqual(restored["settings"]["samples_per_epoch"], LEGACY_PATCH_SAMPLES)
+            self.assertEqual(restored["scaler"], old["scaler"])
+            del restored
+            with self.assertRaisesRegex(DatasetError, "fingerprint"):
+                read_checkpoint_pair(root, "unet3d", hashes, settings={**settings, "batch_size": 4})
+            next_marker = commit_generation(root, upgraded, marker)
+            self.assertEqual(next_marker["files"]["best"], marker["files"]["best"])
+            self.assertEqual(read_checkpoint_pair(root, "unet3d", hashes, settings=settings)["epoch"], 3)
+            with self.assertRaises(DatasetError):
+                read_checkpoint_pair(root, "unet3d", hashes, settings=old["settings"])
+            store = KaggleCheckpoints("mock-secret")
+            previous = {**marker, "remote_ref": f"{ref}/6"}
+            with (patch.object(store, "status", return_value=("ready", 6)), patch.object(store, "private"),
+                  patch.object(store, "remote_marker", return_value=previous), patch.object(store, "publish") as publish,
+                  patch.object(store, "_verify", return_value={"status": "verified"})):
+                store.backup(root, next_marker, root)
+            publish.assert_called_once()
+            self.assertEqual(publish.call_args.args[:2], (ref, 7))
+            self.assertEqual(publish.call_args.args[-1][0], "version")
+
+    def test_completed_legacy_3d_training_is_not_reopened(self):
+        mid = "unet3d"
+        fixture = state(20, 20, legacy=True)
+        options = {name: settings_for(name) for name in MODELS}
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            local = root / "checkpoints" / mid
+            local.mkdir(parents=True)
+            marker = commit_generation(local, fixture, None)
+            with (patch("experiments.require_kaggle"),
+                  patch("experiments.cache_hashes", return_value=fixture["cache_manifests"]),
+                  patch("experiments.gpu_preflight") as gpu):
+                probes, statuses = prepare_experiments(root, {}, {}, options, environment=fixture["environment"],
+                                                       device="cuda", deadline=perf_counter() + 600)
+            self.assertEqual(probes[mid]["status"], "COMPLETED")
+            self.assertEqual(statuses[mid]["sampling_protocol"], "legacy-3d")
+            self.assertNotIn(mid, [call.args[0] for call in gpu.call_args_list])
+            self.assertEqual(read_generation(local), marker)
+
     def test_batch_accumulation_and_worker_selection(self):
         total = torch.zeros((), dtype=torch.float64)
         losses = [(torch.tensor(0.3), 2), (torch.tensor(0.6), 1)]
@@ -280,8 +337,8 @@ class ReliabilityTests(TestCase):
             counts = epoch_workload(MODELS[mid], settings, manifests)
             self.assertEqual(counts["validation_patients"], 55)
             if MODELS[mid]["dim"] == 3:
-                self.assertEqual(counts["training_samples"], 516)
-                self.assertEqual(counts["training_batches"], 516 // settings["batch_size"])
+                self.assertEqual(counts["training_samples"], PATCH_SAMPLES)
+                self.assertEqual(counts["training_batches"], PATCH_SAMPLES // settings["batch_size"])
                 self.assertEqual(counts["validation_windows"], 55 * 4 * 7 * 7)
             else:
                 self.assertEqual(counts["training_samples"], 37263)

@@ -407,3 +407,27 @@ def patch_loader(dataset, *, order, batch_size, workers):
     return DataLoader(dataset, sampler=order, batch_size=batch_size, num_workers=workers,
                       pin_memory=True, persistent_workers=workers > 0, prefetch_factor=2 if workers else None,
                       timeout=120 if workers else 0)
+
+
+PATCHES_PER_PATIENT = 8
+LEGACY_PATCH_SAMPLES = 2 * SPLIT_COUNTS["training"]
+PATCH_SAMPLES = PATCHES_PER_PATIENT * SPLIT_COUNTS["training"]
+
+
+class PatientPatches(VolumePatches):
+    """Give every patient four foreground and four background attempts per epoch."""
+
+    def __init__(self, directory, manifest, patch, seed):
+        super().__init__(directory, manifest, patch, seed)
+        positive = dict(self.positive)
+        self.patients = []
+        for stem in self.stems:
+            sampler = VolumePatches.__new__(VolumePatches)
+            sampler.patch, sampler.seed = self.patch, self.seed
+            sampler.stems = [stem]
+            sampler.positive = [(stem, positive[stem])] if stem in positive else []
+            self.patients.append(sampler)
+
+    def __getitem__(self, index):
+        patient = self.patients[(index // 2) % len(self.patients)]
+        return VolumePatches.__getitem__(patient, index)

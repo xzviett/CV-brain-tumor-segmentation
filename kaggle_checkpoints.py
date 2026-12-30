@@ -15,7 +15,7 @@ from time import perf_counter, sleep
 
 from checkpoints import EXPERIMENT, atomic_json, file_entry, install_generation, validate_marker, verify_file
 from config import DatasetError
-from dataloader import require_kaggle
+from dataloader import LEGACY_PATCH_SAMPLES, PATCH_SAMPLES, require_kaggle
 from models.segmentation import MODELS
 
 
@@ -410,9 +410,15 @@ class KaggleCheckpoints:
             self.private(ref)
             previous = self.remote_marker(f"{ref}/{current}", staging)
             if previous is not None:
+                transition = marker.get("patch_transition")
+                migrated = (transition is not None and MODELS[marker["model_id"]]["dim"] == 3
+                            and transition["previous_samples_per_epoch"] == LEGACY_PATCH_SAMPLES
+                            and transition["new_samples_per_epoch"] == PATCH_SAMPLES
+                            and transition["previous_compatibility"] == previous["compatibility"]
+                            and previous["epoch"] < transition["first_new_epoch"] <= marker["epoch"])
                 if (previous.get("remote_ref") != f"{ref}/{current}"
                         or previous["model_id"] != marker["model_id"]
-                        or previous["compatibility"] != marker["compatibility"]
+                        or (previous["compatibility"] != marker["compatibility"] and not migrated)
                         or previous["cache_manifests"] != marker["cache_manifests"]):
                     raise PersistenceError(f"{ref}: existing private backup has incompatible provenance")
                 if previous["epoch"] >= marker["epoch"]:

@@ -9,8 +9,9 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from baseline import predict_patient, segmentation_loss, write_report
-from dataloader import VolumePatches
+from baseline import (configure_training_epoch, cuda_devices, evaluate, faster_parallel, global_batch_loss,
+                      predict_patient, replica_statistics, segmentation_loss, write_report)
+from dataloader import PATCH_SAMPLES, PatientPatches, VolumePatches
 from experiments import settings_for
 from models.segmentation import MODELS, build_model, padded_shape
 
@@ -20,6 +21,75 @@ class ExperimentTests(TestCase):
         threads = torch.get_num_threads()
         torch.set_num_threads(1)
         self.addCleanup(torch.set_num_threads, threads)
+
+    def test_global_loss_and_gradients_match_single_gpu_for_unequal_shards(self):
+        logits = torch.randn(3, 4, 3, 2, requires_grad=True)
+        targets = torch.tensor([0, 1, 2]).view(3, 1, 1).expand(3, 3, 2)
+        expected = segmentation_loss(logits, targets)
+        expected_grad, = torch.autograd.grad(expected, logits)
+        statistics = torch.cat([replica_statistics(logits[:2], targets[:2]),
+                                replica_statistics(logits[2:], targets[2:])])
+        actual = global_batch_loss(statistics)
+        actual_grad, = torch.autograd.grad(actual, logits)
+        torch.testing.assert_close(actual, expected)
+        torch.testing.assert_close(actual_grad, expected_grad, atol=1e-7, rtol=1e-5)
+
+    def test_device_detection_and_conservative_parallel_selection(self):
+        with patch("baseline.torch.cuda.device_count", return_value=1):
+            self.assertEqual(cuda_devices("cuda:0"), (0,))
+        with patch("baseline.torch.cuda.device_count", return_value=2):
+            self.assertEqual(cuda_devices("cuda:0"), (0, 1))
+        self.assertFalse(faster_parallel([1, 1, 1], [0.98, 1, 1]))
+        self.assertTrue(faster_parallel([1, 1, 1], [0.7, 0.8, 0.9]))
+
+    def test_patch_schedule_has_eight_unique_slots_per_patient_and_keeps_tumor_free_cases(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            patients = {f"p{i}": {} for i in range(3)}
+            for i, pid in enumerate(patients, 1):
+                np.save(root / f"{pid}_mri.npy", np.full((2, 4, 4, 4), i, dtype=np.float32))
+                labels = np.zeros((2, 4, 4), dtype=np.uint8)
+                if i < 3:
+                    labels[1, 2, 2] = 4
+                np.save(root / f"{pid}_mask.npy", labels)
+            patches = PatientPatches(root, {"patients": patients}, (1, 1, 1), 42)
+            rng = torch.get_rng_state()
+            self.addCleanup(torch.set_rng_state, rng)
+            options = {"seed": 42, "samples_per_epoch": 24}
+            first, repeated, second = [], [], []
+            with patch("baseline.PATCH_SAMPLES", 24):
+                for order, epoch in ((first, 1), (repeated, 1), (second, 2)):
+                    configure_training_epoch(None, order, options, epoch)
+            self.assertEqual(first, repeated)
+            self.assertEqual(set(first), set(range(24)))
+            self.assertEqual(set(second), set(range(24, 48)))
+            for order in (first, second):
+                count, foreground = {}, {}
+                for index in order:
+                    images, labels = patches[index]
+                    patient = int(images[0, 0, 0, 0])
+                    count[patient] = count.get(patient, 0) + 1
+                    foreground[patient] = foreground.get(patient, 0) + int(labels[0, 0, 0] == 3)
+                self.assertEqual(count, {1: 8, 2: 8, 3: 8})
+                self.assertEqual(foreground, {1: 4, 2: 4, 3: 0})
+
+    def test_validation_shards_odd_cohort_once_and_aggregates_in_manifest_order(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            patients = {}
+            for i in range(5):
+                patient = f"p{i}"
+                np.save(root / f"{patient}_mask.npy", np.full((1, 1, 1), 4 if i % 2 else 0, dtype=np.uint8))
+                patients[patient] = {"original_shape": (1, 1, 1), "crop_start": (0, 0, 0), "crop_stop": (1, 1, 1)}
+            first, second = torch.nn.Identity(), torch.nn.Identity()
+            with (patch("baseline.require_kaggle"),
+                  patch("baseline.predict_patient", return_value=np.zeros((1, 1, 1), dtype=np.uint8)) as predict):
+                report = evaluate(first, root, {"split": "validation", "patients": patients}, device="cpu",
+                                  batch_size=1, shape=(1, 1), hd95=False, replica=(second, "cpu"))
+            self.assertEqual([row["patient_id"] for row in report["patients"]], list(patients))
+            self.assertEqual(predict.call_count, 5)
+            self.assertEqual({call.args[2] for call in predict.call_args_list if call.args[0] is second}, {"p1", "p3"})
+            self.assertEqual(report["summary"]["mean_dice"]["mean"], 0.6)
 
     def test_seven_architecture_contracts(self):
         from monai.networks.nets import SwinUNETR
@@ -114,7 +184,7 @@ class ExperimentTests(TestCase):
             settings = settings_for(mid)
             self.assertEqual((settings["epochs"], settings["workers"], settings["seed"]), (20, 8, 42))
             self.assertEqual(settings["batch_size"], spec["batch_size"])
-            self.assertEqual(settings["samples_per_epoch"], 516 if spec["dim"] == 3 else None)
+            self.assertEqual(settings["samples_per_epoch"], PATCH_SAMPLES if spec["dim"] == 3 else None)
         self.assertEqual(settings_for("unet2d", override={"workers": 2})["workers"], 2)
 
     def test_incremental_csv_report(self):

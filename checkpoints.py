@@ -15,7 +15,7 @@ from uuid import uuid4
 import torch
 
 from config import BRATS2020, DatasetError
-from dataloader import sha256
+from dataloader import LEGACY_PATCH_SAMPLES, PATCH_SAMPLES, sha256
 
 
 SCHEMA = 3
@@ -49,6 +49,11 @@ def compatibility(model_id, spec, settings, hashes, layout, environment):
     code += [VolumePatches] if spec["dim"] == 3 else [AxialSlices, pad_slices]
     if spec["dim"] == 3:
         code.append(sliding_logits)
+        if settings["samples_per_epoch"] == PATCH_SAMPLES:
+            from baseline import configure_training_epoch
+            from dataloader import PatientPatches
+
+            code.extend((PatientPatches, configure_training_epoch))
     code += {
         "unet2d": [UNet2D, double_conv], "unetpp2d": [ConvUNet], "unet3d": [ConvUNet],
         "unetpp3d": [ConvUNet], "swinunet2d": [SwinUNet2D],
@@ -62,6 +67,19 @@ def compatibility(model_id, spec, settings, hashes, layout, environment):
         "code": [ast.dump(ast.parse(dedent(inspect.getsource(item)))) for item in code],
     }
     return digest(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def patch_transition(state, settings):
+    """Describe the single approved sampling change without rewriting the old checkpoint."""
+    if state is None:
+        return None
+    if state.get("patch_transition") is not None:
+        return state["patch_transition"]
+    if state["settings"]["samples_per_epoch"] == LEGACY_PATCH_SAMPLES and settings["samples_per_epoch"] == PATCH_SAMPLES:
+        return {"first_new_epoch": state["epoch"] + 1, "previous_samples_per_epoch": LEGACY_PATCH_SAMPLES,
+                "new_samples_per_epoch": PATCH_SAMPLES, "previous_compatibility": state["compatibility"],
+                "optimizer_steps_before_transition": sum(row["optimization_steps"] for row in state["history"])}
+    return None
 
 
 def parameter_layout(state_dict):
@@ -161,6 +179,8 @@ def commit_generation(directory, state, previous):
               "best_epoch": state["best_epoch"], "best_validation_mean_dice": state["best_validation_mean_dice"],
               "compatibility": state["compatibility"], "cache_manifests": state["cache_manifests"],
               "files": {"best": best, "latest": entry}}
+    if state.get("patch_transition") is not None:
+        marker["patch_transition"] = state["patch_transition"]
     _publish(directory, validate_marker(marker), previous)
     return marker
 

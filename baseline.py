@@ -1,13 +1,15 @@
 """Train and evaluate segmentation models on patient-isolated caches."""
 
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import json
 from math import ceil, isfinite
 from pathlib import Path
+import random
 import shutil
 import subprocess
 from statistics import median
-from threading import Thread
+from threading import Event, Thread
 from time import perf_counter
 
 import numpy as np
@@ -16,8 +18,9 @@ import torch
 from torch.nn import functional as F
 
 from config import BRATS2020, REGION_LABELS, DatasetError
-from checkpoints import EXPERIMENT, SCHEMA, atomic_json, commit_generation, compatibility, parameter_layout
-from dataloader import AxialSlices, VolumePatches, patch_loader, require_kaggle, sha256, training_loader
+from checkpoints import EXPERIMENT, SCHEMA, atomic_json, commit_generation, compatibility, parameter_layout, patch_transition
+from dataloader import (LEGACY_PATCH_SAMPLES, PATCH_SAMPLES, AxialSlices, PatientPatches, VolumePatches, patch_loader,
+                        require_kaggle, sha256, training_loader)
 from models.segmentation import MODELS, build_model, padded_shape
 from preprocessing import CropBox, restore_segmentation
 
@@ -118,6 +121,51 @@ def checked_loss(total, samples):
     return average
 
 
+def replica_statistics(logits, targets):
+    """Return differentiable Dice numerators, denominators and voxel-weighted CE."""
+    logits = logits.float()
+    probabilities = logits.softmax(dim=1)[:, 1:]
+    foreground = F.one_hot(targets, num_classes=4).movedim(-1, 1)[:, 1:]
+    axes = (0, *range(2, logits.ndim))
+    return torch.cat(((probabilities * foreground).sum(axes), probabilities.sum(axes) + foreground.sum(axes),
+                      F.cross_entropy(logits, targets, reduction="sum").reshape(1),
+                      logits.new_tensor([targets.numel()])))[None]
+
+
+def global_batch_loss(statistics):
+    totals = statistics.sum(dim=0)
+    return 0.5 * (1 - ((2 * totals[:3] + 1e-6) / (totals[3:6] + 1e-6)).mean()) + 0.5 * totals[6] / totals[7]
+
+
+class ReplicaStatistics(torch.nn.Module):
+    def __init__(self, model):
+        super().__init__()
+        self.model = model
+
+    def forward(self, images, targets):
+        with torch.autocast(device_type="cuda", dtype=torch.float16):
+            return replica_statistics(self.model(images), targets)
+
+
+def training_loss(model, parallel, images, targets, device, *, min_shard=1):
+    if parallel is not None and len(images) >= min_shard * len(parallel.device_ids):
+        return global_batch_loss(parallel(images, targets))
+    images, targets = images.to(device, non_blocking=True), targets.to(device, non_blocking=True)
+    with torch.autocast(device_type="cuda", dtype=torch.float16):
+        return segmentation_loss(model(images), targets)
+
+
+def cuda_devices(device):
+    primary = torch.device(device).index or 0
+    peers = (index for index in range(torch.cuda.device_count()) if index != primary)
+    return (primary, *list(peers)[:1])
+
+
+def faster_parallel(single, parallel):
+    # A small margin avoids switching on timer noise over the short warmup probe.
+    return bool(parallel) and median(parallel) < 0.95 * median(single)
+
+
 @torch.inference_mode()
 def predict_patient(model, directory, patient_id, metadata, *, device, batch_size, shape,
                     spec=None, sliding=None):
@@ -191,41 +239,67 @@ def batched_sliding(batch):
 
 
 def evaluate(model, directory, manifest, *, device, batch_size, shape, hd95, predictions=None, spec=None,
-             deadline=None, window_batch=1):
+             deadline=None, window_batch=1, replica=None):
     """Evaluate one held-out patient at a time and aggregate patient-level scores."""
     require_kaggle()
     if manifest["split"] not in ("validation", "testing"):
         raise DatasetError("Evaluation requires a held-out cache")
+    patients = tuple(manifest["patients"].items())
+    stopped = Event()
+
+    def evaluate_shard(model, device, patients):
+        rows = []
+        sliding = batched_sliding(window_batch) if window_batch > 1 else None
+        try:
+            for index, (patient_id, item) in enumerate(patients, 1):
+                if stopped.is_set() or (deadline is not None and perf_counter() >= deadline):
+                    raise BudgetStop("training deadline reached during full-volume validation")
+                started = perf_counter()
+                prediction = predict_patient(model, directory, patient_id, item, device=device,
+                                             batch_size=batch_size, shape=shape, spec=spec, sliding=sliding)
+                inference_seconds = perf_counter() - started
+                mask = np.load(directory / f"{patient_id}_mask.npy", mmap_mode="r", allow_pickle=False)
+                crop = CropBox(item["original_shape"], item["crop_start"], item["crop_stop"])
+                reference = np.moveaxis(mask, 0, -1)
+                if crop.shape != crop.original_shape:
+                    reference = restore_segmentation(reference, crop)
+                if hd95:
+                    axes = np.asarray(item["original_affine"])[:3, :3]
+                    spacing = np.linalg.norm(axes, axis=0)
+                    if not np.allclose(axes.T @ axes, np.diag(spacing**2), atol=1e-5):
+                        raise DatasetError(f"{patient_id}: HD95 requires orthogonal native voxel axes")
+                    scores = patient_metrics(prediction, reference, spacing, hd95=True)
+                else:
+                    scores = validation_dice(prediction, reference)
+                scores["mean_dice"] = float(np.mean([scores[f"dice_{region}"] for region in REGION_LABELS]))
+                rows.append({"patient_id": patient_id, **scores, "inference_seconds": inference_seconds})
+                if predictions is not None:
+                    np.save(predictions / f"{patient_id}.npy", prediction, allow_pickle=False)
+                if index % 10 == 0 or index == len(patients):
+                    print(f"{manifest['split']} {device}: evaluated {index}/{len(manifest['patients'])} patients", flush=True)
+                del prediction, reference, mask
+        except BaseException:
+            stopped.set()
+            raise
+        return rows
+
     model.eval()
-    rows = []
-    sliding = batched_sliding(window_batch) if window_batch > 1 else None
-    for index, (patient_id, item) in enumerate(manifest["patients"].items(), 1):
-        if deadline is not None and perf_counter() >= deadline:
-            raise BudgetStop("training deadline reached during full-volume validation")
-        started = perf_counter()
-        prediction = predict_patient(model, directory, patient_id, item, device=device,
-                                     batch_size=batch_size, shape=shape, spec=spec, sliding=sliding)
-        inference_seconds = perf_counter() - started
-        mask = np.load(directory / f"{patient_id}_mask.npy", mmap_mode="r", allow_pickle=False)
-        crop = CropBox(item["original_shape"], item["crop_start"], item["crop_stop"])
-        reference = np.moveaxis(mask, 0, -1)
-        if crop.shape != crop.original_shape:
-            reference = restore_segmentation(reference, crop)
-        if hd95:
-            axes = np.asarray(item["original_affine"])[:3, :3]
-            spacing = np.linalg.norm(axes, axis=0)
-            if not np.allclose(axes.T @ axes, np.diag(spacing**2), atol=1e-5):
-                raise DatasetError(f"{patient_id}: HD95 requires orthogonal native voxel axes")
-            scores = patient_metrics(prediction, reference, spacing, hd95=True)
-        else:
-            scores = validation_dice(prediction, reference)
-        scores["mean_dice"] = float(np.mean([scores[f"dice_{region}"] for region in REGION_LABELS]))
-        rows.append({"patient_id": patient_id, **scores, "inference_seconds": inference_seconds})
-        if predictions is not None:
-            np.save(predictions / f"{patient_id}.npy", prediction, allow_pickle=False)
-        if index % 10 == 0 or index == len(manifest["patients"]):
-            print(f"{manifest['split']}: evaluated {index}/{len(manifest['patients'])} patients", flush=True)
-        del prediction, reference, mask
+    if replica is None:
+        rows = evaluate_shard(model, device, patients)
+    else:
+        peer_model, peer_device = replica
+        peer_model.load_state_dict(model.state_dict())
+        peer_model.eval()
+        with ThreadPoolExecutor(max_workers=2, thread_name_prefix="validation") as pool:
+            shards = (pool.submit(evaluate_shard, model, device, patients[::2]),
+                      pool.submit(evaluate_shard, peer_model, peer_device, patients[1::2]))
+            # Check each exception so a cooperative stop cannot hide the original device error.
+            errors = [task.exception() for task in shards]
+            if any(errors):
+                raise next((exc for exc in errors if exc is not None and not isinstance(exc, BudgetStop)),
+                           next(exc for exc in errors if exc is not None))
+            by_patient = {row["patient_id"]: row for task in shards for row in task.result()}
+        rows = [by_patient[patient_id] for patient_id, _ in patients]
     summary = {}
     for key in rows[0]:
         if key == "patient_id":
@@ -258,6 +332,13 @@ def training_report(model_id, spec, settings, state, *, status):
     """Summarize committed epoch metrics and use the selected validation epoch for regional Dice."""
     history = state["history"]
     best = max(history, key=lambda row: row["validation_mean_dice"]) if history else {}
+    latest = history[-1] if history else {}
+    transition = state.get("patch_transition")
+    if transition and len(history) < transition["first_new_epoch"]:
+        settings = {**settings, "samples_per_epoch": LEGACY_PATCH_SAMPLES}
+        transition = None
+    protocol = "mixed-3d" if transition else "legacy-3d" if spec["dim"] == 3 and (
+        settings["samples_per_epoch"] != PATCH_SAMPLES) else "patient-3d" if spec["dim"] == 3 else "axial-2d"
     return {
         "experiment": EXPERIMENT, "model_id": model_id, "architecture": spec, "settings": settings,
         "status": status, "completed_epochs": len(history),
@@ -270,6 +351,10 @@ def training_report(model_id, spec, settings, state, *, status):
         "validation_seconds": sum(row["validation_seconds"] for row in history),
         **{key: sum(row[key] for row in history) for key in ("optimization_steps", "samples", "batches")},
         "peak_gpu_allocated_bytes": max((row["peak_gpu_allocated_bytes"] for row in history), default=None),
+        "sampling_protocol": protocol, "patch_transition": transition,
+        **{key: latest.get(key) for key in ("execution_strategy", "training_devices", "validation_devices",
+                                           "global_batch_size", "per_device_batch_sizes", "peak_vram_by_gpu",
+                                           "validation_patients_per_second")},
         "history": history,
     }
 
@@ -329,6 +414,14 @@ def epoch_fits(deadline, history, io_history=(), *, now=None):
     return deadline is None or (perf_counter() if now is None else now) + epoch_time_required(history, io_history) < deadline
 
 
+def current_epoch_timings(history, io_history, transition):
+    if transition is None:
+        return history, io_history
+    start = transition["first_new_epoch"]
+    return ([row for row in history if row["epoch"] >= start],
+            [row for row in io_history if row["epoch"] >= start])
+
+
 def probe_timings(operation, synchronize, deadline, *, warmed=None):
     """Keep the two warm-up durations separate from the synchronized steady-state samples."""
     warmup, measured = [], []
@@ -350,13 +443,20 @@ def model_loader(directory, manifest, spec, settings, shape, *, dataset=None):
     """Build the same mmap loader for preflight and training, with a mutable patch order for 3D."""
     order = []
     if spec["dim"] == 3:
-        dataset = dataset if dataset is not None else VolumePatches(directory, manifest, shape, settings["seed"])
+        sampler = PatientPatches if settings["samples_per_epoch"] == PATCH_SAMPLES else VolumePatches
+        dataset = dataset if dataset is not None else sampler(directory, manifest, shape, settings["seed"])
         loader = patch_loader(dataset, order=order, batch_size=settings["batch_size"], workers=settings["workers"])
     else:
         dataset = dataset if dataset is not None else AxialSlices(directory, manifest)
         loader = training_loader(dataset, shape=shape, batch_size=settings["batch_size"], workers=settings["workers"],
                                  pin_memory=True, seed=settings["seed"])
     return loader, order
+
+
+def configure_training_epoch(loader, order, settings, epoch):
+    configure_epoch(loader, order, settings, epoch)
+    if settings["samples_per_epoch"] == PATCH_SAMPLES:
+        random.Random(epoch_seed(settings, epoch)).shuffle(order)
 
 
 def select_workers(trials):
@@ -400,8 +500,9 @@ def gpu_preflight(model_id, settings, directories, manifests, device, row, *, de
 
     sync()
     row["cuda_setup_seconds"] = perf_counter() - started
-    with torch.random.fork_rng(devices=list(range(torch.cuda.device_count()))):
-        def train_probe(count, dataset):
+    devices = cuda_devices(device)
+    with torch.random.fork_rng(devices=list(devices)):
+        def train_probe(count, dataset, *, multi=False):
             started = perf_counter()
             torch.manual_seed(settings["seed"])
             torch.cuda.reset_peak_memory_stats(device)
@@ -410,6 +511,11 @@ def gpu_preflight(model_id, settings, directories, manifests, device, row, *, de
             row["parameter_layout"] = parameter_layout(model.state_dict())
             optimizer = optimizer_for(model, settings)
             scaler = torch.amp.GradScaler("cuda")
+            parallel = torch.nn.DataParallel(ReplicaStatistics(model), device_ids=list(devices)) if multi else None
+
+            def sync_trial():
+                for index in devices if multi else devices[:1]:
+                    torch.cuda.synchronize(index)
             sync()
             row["model_setup_seconds"] = perf_counter() - started
 
@@ -417,7 +523,7 @@ def gpu_preflight(model_id, settings, directories, manifests, device, row, *, de
             loader, order = model_loader(directories["training"], manifests["training"], spec,
                                          {**settings, "workers": count}, shape, dataset=dataset)
             dataset = loader.dataset
-            configure_epoch(loader, order, settings, 1)
+            configure_training_epoch(loader, order, settings, 1)
             iterator = None
             load_times = []
             transfers = []
@@ -433,18 +539,21 @@ def gpu_preflight(model_id, settings, directories, manifests, device, row, *, de
                             or not torch.isfinite(images).all() or targets.min() < 0 or targets.max() > 3):
                         raise DatasetError("Cached batch has invalid shape, MRI values or class indices")
                     row.update(target_shape=tuple(targets.shape), encoded_labels=targets.unique().tolist())
-                transfer_start = torch.cuda.Event(enable_timing=True)
-                transfer_end = torch.cuda.Event(enable_timing=True)
-                transfer_start.record()
-                images, targets = images.to(device, non_blocking=True), targets.to(device, non_blocking=True)
-                transfer_end.record()
-                transfers.append((transfer_start, transfer_end))
                 optimizer.zero_grad(set_to_none=True)
-                with torch.autocast(device_type="cuda", dtype=torch.float16):
-                    logits = model(images)
-                    if logits.shape != images.shape:
-                        raise DatasetError(f"Expected logits {tuple(images.shape)}, got {tuple(logits.shape)}")
-                    loss = segmentation_loss(logits, targets)
+                if multi:
+                    loss = training_loss(model, parallel, images, targets, device)
+                else:
+                    transfer_start = torch.cuda.Event(enable_timing=True)
+                    transfer_end = torch.cuda.Event(enable_timing=True)
+                    transfer_start.record()
+                    images, targets = images.to(device, non_blocking=True), targets.to(device, non_blocking=True)
+                    transfer_end.record()
+                    transfers.append((transfer_start, transfer_end))
+                    with torch.autocast(device_type="cuda", dtype=torch.float16):
+                        logits = model(images)
+                        if logits.shape != images.shape:
+                            raise DatasetError(f"Expected logits {tuple(images.shape)}, got {tuple(logits.shape)}")
+                        loss = segmentation_loss(logits, targets)
                 if not torch.isfinite(loss):
                     raise DatasetError("Non-finite preflight loss")
                 scaler.scale(loss).backward()
@@ -454,12 +563,13 @@ def gpu_preflight(model_id, settings, directories, manifests, device, row, *, de
             try:
                 iterator = iter(loader)
                 row["loader_setup_seconds"] = perf_counter() - started
-                train_warmup, train_times = probe_timings(train_step, sync, deadline, warmed=lambda: bool(optimizer.state))
+                train_warmup, train_times = probe_timings(train_step, sync_trial, deadline, warmed=lambda: bool(optimizer.state))
                 row["loader_batches"] = len(train_warmup) + len(train_times)
             finally:
                 cleanup_seconds = close_loader(loader, model_id)
                 del iterator, loader
             del optimizer, scaler
+            model.zero_grad(set_to_none=True)
             return model, dataset, {"workers": count, "training_warmup_seconds": train_warmup,
                                     "training_probe_seconds": train_times, "loader_wait_probe_seconds": load_times[-3:],
                                     "h2d_probe_ms": [start.elapsed_time(end) for start, end in transfers[-3:]],
@@ -493,6 +603,36 @@ def gpu_preflight(model_id, settings, directories, manifests, device, row, *, de
                    shared_memory_bytes=batch_bytes * 2 * workers,
                    worker_trials=trials if row.get("calibrate_workers") else [],
                    loader_cleanup_seconds=sum(trial["cleanup_seconds"] for trial in trials))
+        row["training_devices"] = list(devices[:1])
+        row["training_strategy_probe"] = {"single_seconds": train_times}
+        min_shard = 2 if model_id == "deeplabv3plus2d" else 1
+        if len(devices) == 2 and batch // 2 >= min_shard:
+            del model
+            model, dataset, reference_trial = train_probe(workers, dataset)
+            train_times = reference_trial["training_probe_seconds"]
+            row["training_strategy_probe"] = {"single_seconds": train_times,
+                                              "single_warmup_seconds": reference_trial["training_warmup_seconds"]}
+            try:
+                candidate_model, _, parallel_trial = train_probe(workers, dataset, multi=True)
+            except (RuntimeError, ValueError) as exc:
+                if isinstance(exc, CleanupError):
+                    raise
+                row["training_strategy_probe"]["fallback"] = str(exc)
+                torch.cuda.empty_cache()
+            else:
+                parallel_times = parallel_trial["training_probe_seconds"]
+                row["training_strategy_probe"].update(parallel_seconds=parallel_times,
+                                                      parallel_warmup_seconds=parallel_trial["training_warmup_seconds"])
+                if faster_parallel(train_times, parallel_times):
+                    row["training_devices"] = list(devices)
+                    model, train_times = candidate_model, parallel_times
+                del candidate_model
+        else:
+            row["training_strategy_probe"]["fallback"] = "requires two devices and a usable local batch"
+        row.update(training_probe_seconds=train_times, training_batches_per_second=1 / median(train_times),
+                   training_samples_per_second=batch / median(train_times),
+                   execution_strategy="data_parallel" if len(row["training_devices"]) > 1 else "single_gpu",
+                   training_gpu_count=len(row["training_devices"]), global_batch_size=batch)
         del dataset
         model.zero_grad(set_to_none=True)
         model.eval()
@@ -518,23 +658,26 @@ def gpu_preflight(model_id, settings, directories, manifests, device, row, *, de
         del volume
         row["validation_setup_seconds"] = perf_counter() - started
 
+        def representative_prediction(probe_model, probe_device, size, *, check=False):
+            with torch.inference_mode():
+                if spec["dim"] == 3:
+                    outputs = [sliding_logits(probe_model, example, patch, probe_device, batched_sliding(size))]
+                else:
+                    outputs = [probe_model(chunk.to(probe_device)) for chunk in example.split(size)]
+                prediction = torch.cat([output.argmax(dim=1).cpu() for output in outputs])
+                if check and (prediction.shape != (example.shape[0], *example.shape[2:])
+                              or not all(torch.isfinite(output).all() for output in outputs)):
+                    raise DatasetError("Representative validation inference has invalid geometry or logits")
+                return prediction
+
         def validation_probe(size):
-            sliding = batched_sliding(size) if spec["dim"] == 3 else None
             labels = None
 
             def infer_step(index):
                 nonlocal labels
-                with torch.inference_mode():
-                    logits = ([sliding_logits(model, example, patch, device, sliding)] if sliding
-                              else [model(batch.to(device)) for batch in example.split(size)])
-                    prediction = torch.cat([output.argmax(dim=1).cpu() for output in logits])
-                    if index == 0:
-                        if not all(torch.isfinite(output).all() for output in logits):
-                            raise DatasetError("Representative validation inference has non-finite logits")
-                        expected = (example.shape[0], *example.shape[2:])
-                        if prediction.shape != expected:
-                            raise DatasetError("Representative validation inference has invalid geometry")
-                        labels = prediction
+                prediction = representative_prediction(model, device, size, check=index == 0)
+                if index == 0:
+                    labels = prediction
 
             warmup, times = probe_timings(infer_step, sync, deadline)
             return labels, warmup, times
@@ -556,6 +699,40 @@ def gpu_preflight(model_id, settings, directories, manifests, device, row, *, de
                    validation_window_batch=selected if spec["dim"] == 3 else 1)
         if spec["dim"] == 2:
             probe_units = ceil(probe_units / selected)
+        row["validation_devices"] = list(devices[:1])
+        row["validation_strategy_probe"] = {}
+        if len(devices) == 2 and available >= 2 * host_inference:
+            peer_device = f"cuda:{devices[1]}"
+            try:
+                peer = build_model(model_id, spec).to(peer_device).eval()
+                peer.load_state_dict(model.state_dict())
+                def sequential_probe(_):
+                    for _ in range(2):
+                        representative_prediction(model, device, selected)
+
+                sequential_warmup, sequential_times = probe_timings(sequential_probe, sync, deadline)
+                with ThreadPoolExecutor(max_workers=1, thread_name_prefix="validation-probe") as pool:
+                    def paired_probe(index):
+                        task = pool.submit(representative_prediction, peer, peer_device, selected, check=index == 0)
+                        prediction = representative_prediction(model, device, selected)
+                        if index == 0 and not torch.equal(task.result(), prediction):
+                            raise DatasetError("Second-GPU validation prediction differs from the reference")
+                        task.result()
+
+                    parallel_warmup, parallel_times = probe_timings(paired_probe, sync, deadline)
+                row["validation_strategy_probe"].update(sequential_seconds=sequential_times,
+                                                        sequential_warmup_seconds=sequential_warmup,
+                                                        parallel_seconds=parallel_times,
+                                                        parallel_warmup_seconds=parallel_warmup)
+                if faster_parallel(sequential_times, parallel_times):
+                    row["validation_devices"] = list(devices)
+                    infer_warmup, infer_times = parallel_warmup, parallel_times
+                    probe_units *= 2
+            except (RuntimeError, ValueError, IndexError) as exc:
+                row["validation_strategy_probe"]["fallback"] = str(exc)
+            finally:
+                peer = None
+        row["validation_gpu_count"] = len(row["validation_devices"])
         item = items[patient_id]
         crop = CropBox(item["original_shape"], item["crop_start"], item["crop_stop"])
         mask = np.load(directories["validation"] / f"{patient_id}_mask.npy", mmap_mode="r", allow_pickle=False)
@@ -596,6 +773,7 @@ def train(directories, manifests, output, *, settings, device, resume=None, mode
     scaler = torch.amp.GradScaler("cuda")
     hashes = cache_hashes(directories)
     history, best_score = [], -1.0
+    transition = patch_transition(resume, settings)
     if resume is not None:
         model.load_state_dict(resume["model"], strict=True)
         optimizer.load_state_dict(resume["optimizer"])
@@ -614,6 +792,29 @@ def train(directories, manifests, output, *, settings, device, resume=None, mode
              "environment": environment, "parameters": parameters, "history": history,
              "best_validation_mean_dice": best_score, "cache_manifests": hashes,
              "checkpoint_schema": SCHEMA, "compatibility": fingerprint}
+    if transition is not None:
+        state["patch_transition"] = transition
+    training_devices = preflight.get("training_devices", [device.index or 0])
+    validation_devices = preflight.get("validation_devices", [device.index or 0])
+    parallel = (torch.nn.DataParallel(ReplicaStatistics(model), device_ids=training_devices)
+                if len(training_devices) > 1 else None)
+    replica = None
+
+    def make_validation_replica():
+        peer_device = f"cuda:{validation_devices[1]}"
+        with torch.random.fork_rng(devices=[]):
+            return build_model(model_id, spec).to(peer_device), peer_device
+
+    if len(validation_devices) > 1 and parallel is None:
+        replica = make_validation_replica()
+    min_shard = 2 if model_id == "deeplabv3plus2d" else 1
+    global_batch = settings["batch_size"]
+    per_device_batch = ([ceil(global_batch / 2), global_batch // 2] if parallel is not None else [global_batch])
+    # The primary owns the bare model, optimizer, checkpoint and all persistent writes.
+    strategy = "data_parallel" if parallel is not None else "single_gpu"
+    if transition and len(history) + 1 == transition["first_new_epoch"]:
+        transition.update(execution_strategy=strategy, global_batch_size=global_batch)
+    cumulative_steps = sum(row["optimization_steps"] for row in history)
     best_epoch = max(history, key=lambda row: row["validation_mean_dice"])["epoch"] if history else None
     io_history = list(io_history)
     stop_reason = None
@@ -628,25 +829,26 @@ def train(directories, manifests, output, *, settings, device, resume=None, mode
         for epoch in range(len(history) + 1, settings["epochs"] + 1):
             started = perf_counter()
             remaining = deadline - started if deadline is not None else float("inf")
-            if not epoch_fits(deadline, history, io_history, now=started):
-                required = epoch_time_required(history, io_history)
+            measured, measured_io = current_epoch_timings(history, io_history, transition)
+            if not epoch_fits(deadline, measured, measured_io, now=started):
+                required = epoch_time_required(measured, measured_io)
                 stop_reason = f"epoch {epoch} needs {required:.1f}s before reserve; {remaining:.1f}s remain after setup"
                 print(f"{model_id}: training paused. {stop_reason}.", flush=True)
                 break
             print(f"{model_id}: epoch {epoch}/{settings['epochs']} started; "
                   f"{remaining:.1f}s until shutdown reserve.", flush=True)
-            configure_epoch(loader, order, settings, epoch)
+            configure_training_epoch(loader, order, settings, epoch)
             torch.cuda.reset_peak_memory_stats(device)
+            for index in set(training_devices + validation_devices) - {device.index or 0}:
+                torch.cuda.reset_peak_memory_stats(index)
             model.train()
             total = next(model.parameters()).new_zeros((), dtype=torch.float64)
             seen = steps = 0
             for batches_seen, (images, targets) in enumerate(loader, 1):
                 if deadline is not None and perf_counter() >= deadline:
                     raise BudgetStop("training deadline reached during batch processing")
-                images, targets = images.to(device, non_blocking=True), targets.to(device, non_blocking=True)
                 optimizer.zero_grad(set_to_none=True)
-                with torch.autocast(device_type="cuda", dtype=torch.float16):
-                    loss = segmentation_loss(model(images), targets)
+                loss = training_loss(model, parallel, images, targets, device, min_shard=min_shard)
                 scaler.scale(loss).backward()
                 scaler.step(optimizer)
                 scaler.update()
@@ -660,15 +862,22 @@ def train(directories, manifests, output, *, settings, device, resume=None, mode
                 del images, targets, loss
             average = checked_loss(total, seen)
             validation_started = perf_counter()
+            if len(validation_devices) > 1 and replica is None:
+                replica = make_validation_replica()
             validation = evaluate(model, directories["validation"], manifests["validation"], device=device,
                                   batch_size=preflight.get("validation_batch_size", settings["batch_size"]),
                                   shape=tuple(settings["shape"]), hd95=False, spec=spec,
                                   window_batch=preflight.get("validation_window_batch", 1),
-                                  deadline=deadline)
+                                  deadline=deadline, replica=replica)
+            if parallel is not None:
+                replica = None
             finished = perf_counter()
             if deadline is not None and finished >= deadline:
                 raise BudgetStop("training deadline reached at the end of validation")
             scores = {key: validation["summary"][key]["mean"] for key in ("dice_WT", "dice_TC", "dice_ET", "mean_dice")}
+            if seen != (settings["samples_per_epoch"] or len(loader.dataset)):
+                raise DatasetError("Training epoch did not consume the configured sample count")
+            cumulative_steps += steps
             row = {"epoch": epoch, "training_loss": average, "validation_mean_dice": scores["mean_dice"],
                    **{f"validation_dice_{region}": scores[f"dice_{region}"] for region in REGION_LABELS},
                    "epoch_seconds": finished - started, "optimization_steps": steps, "samples": seen,
@@ -676,6 +885,13 @@ def train(directories, manifests, output, *, settings, device, resume=None, mode
                    "batches_per_second": batches_seen / (validation_started - started),
                    "samples_per_second": seen / (validation_started - started),
                    "validation_seconds": finished - validation_started, "workers": settings["workers"],
+                   "validation_patients_per_second": validation["patient_count"] / (finished - validation_started),
+                   "execution_strategy": strategy, "training_devices": training_devices,
+                   "validation_devices": validation_devices, "global_batch_size": global_batch,
+                   "training_gpu_count": len(training_devices), "validation_gpu_count": len(validation_devices),
+                   "per_device_batch_sizes": per_device_batch, "cumulative_optimizer_steps": cumulative_steps,
+                   "peak_vram_by_gpu": {str(index): torch.cuda.max_memory_allocated(index)
+                                        for index in sorted(set(training_devices + validation_devices))},
                    "gpu": environment.get("gpu") if environment else None,
                    "peak_gpu_allocated_bytes": torch.cuda.max_memory_allocated(device),
                    "peak_gpu_reserved_bytes": torch.cuda.max_memory_reserved(device)}
@@ -691,6 +907,7 @@ def train(directories, manifests, output, *, settings, device, resume=None, mode
             io_row = {"epoch": epoch, "serialization_seconds": perf_counter() - save_started,
                       "persistence_seconds": None}
             io_history.append(io_row)
+            measured, measured_io = current_epoch_timings(history, io_history, transition)
             status = "completed" if epoch == settings["epochs"] else "interrupted"
             report = training_report(model_id, spec, settings, state, status=status)
             report["io_history"] = io_history
@@ -701,7 +918,7 @@ def train(directories, manifests, output, *, settings, device, resume=None, mode
                   f"mean {scores['mean_dice']:.4f} | train {row['training_batch_seconds']:.1f}s "
                   f"({row['batches_per_second']:.2f} batches/s) | validation {row['validation_seconds']:.1f}s | "
                   f"epoch {row['epoch_seconds']:.1f}s | checkpoint {io_row['serialization_seconds']:.1f}s | "
-                  f"measured next-epoch requirement {epoch_time_required(history, io_history):.1f}s | "
+                  f"measured next-epoch requirement {epoch_time_required(measured, measured_io):.1f}s | "
                   f"peak {row['peak_gpu_allocated_bytes'] / 2**20:.0f} MiB", flush=True)
             try:
                 if on_epoch:
@@ -727,8 +944,9 @@ def train(directories, manifests, output, *, settings, device, resume=None, mode
                              status="completed" if len(history) == settings["epochs"] else "interrupted")
     report["io_history"] = io_history
     report["cleanup_seconds"] = cleanup_seconds
+    measured, measured_io = current_epoch_timings(history, io_history, transition)
     report["estimated_remaining_seconds"] = max(0, settings["epochs"] - len(history)) * epoch_time_required(
-        history, io_history) if history else None
+        measured, measured_io) if measured else None
     if stop_reason:
         report["stop_reason"] = stop_reason
     return report
