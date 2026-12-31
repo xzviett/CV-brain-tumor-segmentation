@@ -505,7 +505,7 @@ class KaggleCheckpoints:
                     if marker.get("remote_ref") != immutable or marker["model_id"] != model_id:
                         raise DatasetError("Recovery metadata points to a different dataset version or model")
                     if marker["epoch"] < minimum_epoch:
-                        return False
+                        continue
                     for name in {entry["name"] for entry in marker["files"].values()}:
                         self.download(immutable, name, directory)
                     report_paths = []
@@ -542,4 +542,6 @@ class KaggleCheckpoints:
                         if io:
                             atomic_json(reports / "epoch_io.json", io)
                 return True
-        raise PersistenceError(f"{ref}: no verified recovery among the last two versions: {failures}")
+        if failures:
+            raise PersistenceError(f"{ref}: no verified recovery among the last two versions: {failures}")
+        return False

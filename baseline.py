@@ -239,7 +239,7 @@ def batched_sliding(batch):
 
 
 def evaluate(model, directory, manifest, *, device, batch_size, shape, hd95, predictions=None, spec=None,
-             deadline=None, window_batch=1, replica=None):
+             deadline=None, window_batch=1, replica=None, preview_slices=None):
     """Evaluate one held-out patient at a time and aggregate patient-level scores."""
     require_kaggle()
     if manifest["split"] not in ("validation", "testing"):
@@ -272,7 +272,16 @@ def evaluate(model, directory, manifest, *, device, batch_size, shape, hd95, pre
                 else:
                     scores = validation_dice(prediction, reference)
                 scores["mean_dice"] = float(np.mean([scores[f"dice_{region}"] for region in REGION_LABELS]))
-                rows.append({"patient_id": patient_id, **scores, "inference_seconds": inference_seconds})
+                metric_seconds = perf_counter() - started - inference_seconds
+                row = {"patient_id": patient_id, **scores, "inference_seconds": inference_seconds,
+                       "metric_seconds": metric_seconds, "device": str(device)}
+                if preview_slices and patient_id in preview_slices:
+                    z = preview_slices[patient_id]
+                    values = prediction[:, :, z].ravel()
+                    edges = np.r_[0, np.flatnonzero(values[1:] != values[:-1]) + 1, values.size]
+                    row["preview"] = {"z": z, "shape": list(prediction.shape[:2]),
+                                      "labels": values[edges[:-1]].tolist(), "lengths": np.diff(edges).tolist()}
+                rows.append(row)
                 if predictions is not None:
                     np.save(predictions / f"{patient_id}.npy", prediction, allow_pickle=False)
                 if index % 10 == 0 or index == len(patients):
@@ -300,14 +309,16 @@ def evaluate(model, directory, manifest, *, device, batch_size, shape, hd95, pre
                            next(exc for exc in errors if exc is not None))
             by_patient = {row["patient_id"]: row for task in shards for row in task.result()}
         rows = [by_patient[patient_id] for patient_id, _ in patients]
+    previews = {row["patient_id"]: row.pop("preview") for row in rows if "preview" in row}
     summary = {}
     for key in rows[0]:
-        if key == "patient_id":
+        if key in ("patient_id", "device"):
             continue
         values = [row[key] for row in rows if row[key] is not None]
         summary[key] = {"mean": float(np.mean(values)) if values else None,
                         "std": float(np.std(values)) if values else None, "defined_patients": len(values)}
-    return {"split": manifest["split"], "patient_count": len(rows), "summary": summary, "patients": rows}
+    return {"split": manifest["split"], "patient_count": len(rows), "summary": summary, "patients": rows,
+            "previews": previews}
 
 
 def write_report(directory, name, report, rows):
@@ -339,18 +350,24 @@ def training_report(model_id, spec, settings, state, *, status):
         transition = None
     protocol = "mixed-3d" if transition else "legacy-3d" if spec["dim"] == 3 and (
         settings["samples_per_epoch"] != PATCH_SAMPLES) else "patient-3d" if spec["dim"] == 3 else "axial-2d"
+
+    def total(key):
+        values = [row.get(key) for row in history]
+        return None if None in values else sum(values)
+
     return {
         "experiment": EXPERIMENT, "model_id": model_id, "architecture": spec, "settings": settings,
         "status": status, "completed_epochs": len(history),
         "cache_manifests": state["cache_manifests"], "source_revision": state["source_revision"],
-        "environment": state["environment"], "parameters": state["parameters"],
+        "environment": state["environment"], "parameters": state.get("parameters"),
         "best_epoch": best.get("epoch"),
         "best_validation_mean_dice": state["best_validation_mean_dice"] if history else None,
         **{f"validation_dice_{region}": best.get(f"validation_dice_{region}") for region in REGION_LABELS},
-        "training_seconds": sum(row["training_batch_seconds"] for row in history),
-        "validation_seconds": sum(row["validation_seconds"] for row in history),
-        **{key: sum(row[key] for row in history) for key in ("optimization_steps", "samples", "batches")},
-        "peak_gpu_allocated_bytes": max((row["peak_gpu_allocated_bytes"] for row in history), default=None),
+        "training_seconds": total("training_batch_seconds"),
+        "validation_seconds": total("validation_seconds"),
+        **{key: total(key) for key in ("optimization_steps", "samples", "batches")},
+        "peak_gpu_allocated_bytes": max((row["peak_gpu_allocated_bytes"] for row in history
+                                         if row.get("peak_gpu_allocated_bytes") is not None), default=None),
         "sampling_protocol": protocol, "patch_transition": transition,
         **{key: latest.get(key) for key in ("execution_strategy", "training_devices", "validation_devices",
                                            "global_batch_size", "per_device_batch_sizes", "peak_vram_by_gpu",
@@ -952,7 +969,73 @@ def train(directories, manifests, output, *, settings, device, resume=None, mode
     return report
 
 
-def evaluate_best(checkpoint, directories, manifests, split, *, device, predictions=None, model_id="unet2d"):
+def evaluation_plan(model, model_id, directory, manifest, settings, *, device, deadline):
+    """Compare FP32 inference on the same two validation cases before scoring either split."""
+    spec = MODELS[model_id]
+    devices = cuda_devices(device)
+    base = settings["batch_size"], 1
+    cases = sorted(manifest["patients"])[:2]
+    plan = {"batch_size": base[0], "window_batch": base[1], "devices": [str(device)], "benchmark_patients": cases}
+    replica = None
+    if len(cases) != 2:
+        return plan, replica
+
+    def predict(probe_model, target, patient_id, batch, windows):
+        if deadline is not None and perf_counter() >= deadline:
+            raise BudgetStop("Evaluation deadline reached during inference calibration")
+        return predict_patient(probe_model, directory, patient_id, manifest["patients"][patient_id],
+                               device=target, batch_size=batch, shape=settings["shape"], spec=spec,
+                               sliding=batched_sliding(windows) if windows > 1 else None)
+
+    def measure(probe_model, target, patient, options):
+        start = perf_counter()
+        prediction = predict(probe_model, target, patient, *options)
+        return prediction, perf_counter() - start
+
+    predict(model, device, cases[0], *base)
+    first, reference_seconds = measure(model, device, cases[0], base)
+    choice = base
+    candidate = (base[0], 2) if spec["dim"] == 3 else (base[0] * 2, 1)
+    plan["reference_seconds"] = reference_seconds
+    try:
+        predict(model, device, cases[0], *candidate)
+        proposed, measured = measure(model, device, cases[0], candidate)
+        equal = np.array_equal(first, proposed)
+        plan.update(candidate_seconds=measured, candidate_labels_equal=equal)
+        if equal and faster_parallel([reference_seconds], [measured]):
+            choice = candidate
+            first = proposed
+            reference_seconds = measured
+    except (RuntimeError, IndexError) as exc:
+        plan["batch_fallback"] = type(exc).__name__
+    plan.update(batch_size=choice[0], window_batch=choice[1])
+
+    if len(devices) == 2:
+        other = f"cuda:{devices[1]}"
+        try:
+            peer = build_model(model_id, spec).to(other).eval()
+            peer.load_state_dict(model.state_dict())
+            predict(peer, other, cases[1], *choice)
+            second, second_seconds = measure(model, device, cases[1], choice)
+            with ThreadPoolExecutor(max_workers=1, thread_name_prefix="eval-probe") as pool:
+                start = perf_counter()
+                task = pool.submit(predict, peer, other, cases[1], *choice)
+                left = predict(model, device, cases[0], *choice)
+                right = task.result()
+                paired_seconds = perf_counter() - start
+            equal = np.array_equal(first, left) and np.array_equal(second, right)
+            sequential = reference_seconds + second_seconds
+            plan.update(sequential_seconds=sequential, paired_seconds=paired_seconds, paired_labels_equal=equal)
+            if equal and faster_parallel([sequential], [paired_seconds]):
+                replica = peer, other
+                plan["devices"].append(other)
+        except (RuntimeError, IndexError) as exc:
+            plan["device_fallback"] = type(exc).__name__
+    return plan, replica
+
+
+def evaluate_best(checkpoint, directories, manifests, split, *, device, predictions=None, model_id="unet2d",
+                  benchmark=False, preview_slices=None, deadline=None, recorded_score=None):
     require_kaggle()
     checkpoint = Path(checkpoint)
     state = torch.load(checkpoint, weights_only=True, map_location="cpu", mmap=True)
@@ -964,14 +1047,45 @@ def evaluate_best(checkpoint, directories, manifests, split, *, device, predicti
     if state.get("architecture") != MODELS[model_id]:
         raise DatasetError("Checkpoint architecture does not match the current configuration")
     spec = MODELS[model_id]
-    model = build_model(model_id, spec).to(device)
+    model = build_model(model_id, spec).to(device).eval()
     model.load_state_dict(state["model"], strict=True)
     if predictions is not None:
         predictions.mkdir(parents=True, exist_ok=True)
     settings = state["settings"]
-    result = evaluate(model, directories[split], manifests[split], device=device, batch_size=settings["batch_size"],
-                      shape=settings["shape"], hd95=True, predictions=predictions, spec=spec)
+    plan, replica = (evaluation_plan(model, model_id, directories["validation"], manifests["validation"],
+                                     settings, device=device, deadline=deadline) if benchmark else
+                     ({"batch_size": settings["batch_size"], "window_batch": 1, "devices": [str(device)]}, None))
+    for target in plan["devices"]:
+        if torch.device(target).type == "cuda":
+            torch.cuda.reset_peak_memory_stats(target)
+    started = perf_counter()
+    result = evaluate(model, directories[split], manifests[split], device=device, batch_size=plan["batch_size"],
+                      shape=settings["shape"], hd95=True, predictions=predictions, spec=spec, deadline=deadline,
+                      window_batch=plan["window_batch"], replica=replica, preview_slices=preview_slices)
+    wall_seconds = perf_counter() - started
+    inference = {target: sum(row["inference_seconds"] for row in result["patients"] if row["device"] == target)
+                 for target in plan["devices"]}
+    peak = {target: torch.cuda.max_memory_allocated(target) for target in plan["devices"]
+            if torch.device(target).type == "cuda"}
+    result["performance"] = {"plan": plan, "wall_seconds": wall_seconds, "inference_seconds_by_device": inference,
+                             "inference_patients_per_second": result["patient_count"] / max(inference.values()),
+                             "metric_seconds_sum": sum(row["metric_seconds"] for row in result["patients"]),
+                             "peak_bytes_by_device": peak}
+    if split == "validation" and recorded_score is not None:
+        delta = result["summary"]["mean_dice"]["mean"] - recorded_score
+        agreement = {"recorded": recorded_score, "delta": delta, "threshold": 0.001}
+        if abs(delta) > agreement["threshold"]:
+            reference = evaluate(model, directories[split], manifests[split], device=device,
+                                 batch_size=settings["batch_size"], shape=settings["shape"], hd95=False,
+                                 spec=spec, deadline=deadline)
+            score = reference["summary"]["mean_dice"]["mean"]
+            agreement.update(reference_single_gpu=score, reference_delta=score - recorded_score)
+            print(f"{model_id}: validation Dice delta {delta:+.5f}; reference single GPU delta "
+                  f"{score - recorded_score:+.5f}.", flush=True)
+        result["validation_agreement"] = agreement
     result.update({"model_id": model_id, "checkpoint_sha256": sha256(checkpoint), "checkpoint_epoch": state["epoch"],
+                   "parameters": state.get("parameters") if state.get("parameters") is not None
+                   else sum(p.numel() for p in model.parameters()),
                    "cache_manifests": state["cache_manifests"],
                    "metrics": {"dice_empty_both": 1, "hd95_empty_both_mm": 0,
                                "hd95_empty_one": None, "hd95_percentile": 95}})

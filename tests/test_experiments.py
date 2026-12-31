@@ -85,11 +85,14 @@ class ExperimentTests(TestCase):
             with (patch("baseline.require_kaggle"),
                   patch("baseline.predict_patient", return_value=np.zeros((1, 1, 1), dtype=np.uint8)) as predict):
                 report = evaluate(first, root, {"split": "validation", "patients": patients}, device="cpu",
-                                  batch_size=1, shape=(1, 1), hd95=False, replica=(second, "cpu"))
+                                  batch_size=1, shape=(1, 1), hd95=False, replica=(second, "cpu"),
+                                  preview_slices={"p3": 0})
             self.assertEqual([row["patient_id"] for row in report["patients"]], list(patients))
             self.assertEqual(predict.call_count, 5)
             self.assertEqual({call.args[2] for call in predict.call_args_list if call.args[0] is second}, {"p1", "p3"})
             self.assertEqual(report["summary"]["mean_dice"]["mean"], 0.6)
+            self.assertEqual(report["previews"]["p3"], {"z": 0, "shape": [1, 1], "labels": [0], "lengths": [1]})
+            self.assertNotIn("preview", report["patients"][3])
 
     def test_seven_architecture_contracts(self):
         from monai.networks.nets import SwinUNETR

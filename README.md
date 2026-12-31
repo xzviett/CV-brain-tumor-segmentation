@@ -188,7 +188,7 @@ Validation và test suy luận trên toàn lưới MRI gốc. Suy luận 2D bỏ
 2. Notebook kiểm tra manifest và cohort qua memory mapping. Trước khi huấn luyện, runner khôi phục checkpoint, so sánh 4/8 worker theo thứ tự đảo chiều cho mỗi nhóm 2D/3D, warm-up trước khi đo ba batch thật, gồm forward, loss, backward và Adam qua GradScaler. Runner cũng đo suy luận đại diện cho mọi mô hình chưa hoàn thành. Bảng preflight ghi shape, nhãn, VRAM, shared memory và **ước tính** thời lượng epoch. Báo cáo training ghi thời gian **đo** và số bước Adam thành công. Một lỗi preflight chặn lượt huấn luyện và hiện trong báo cáo.
 3. Mặc định `HOURS = 8` tính từ ô đầu, gồm setup, kiểm tra cache và khôi phục. Dành 30 phút cho lưu, truyền, tải đối chiếu, tạo báo cáo và dọn tài nguyên. Runner cho thử epoch đầu khi còn hơn 5 phút trước vùng dự phòng. Từ epoch tiếp theo, runner dùng median thời gian train, validation và ghi checkpoint đã đo. Deadline được kiểm tra ở biên batch, giữa bệnh nhân validation và trước khi ghi epoch. Epoch dở bị bỏ qua. `training.json`, `training.csv`, báo cáo tổng hợp, biểu đồ và `session.json` lưu các kết quả khả dụng. Ngân sách phiên do người chạy đặt, còn GPU quota do Kaggle quản lý.
 4. Mỗi mô hình, kể cả U-Net 2D, có một dataset riêng tư `viettranxuan/brats2020-comparison-v1-<model_id>`. Kaggle CLI 2.2.6 tự tạo một phiên bản khởi tạo chỉ chứa dấu nhận dạng, xác thực quyền riêng tư qua GetDataset rồi cập nhật sau mỗi ba epoch, khi hoàn thành hoặc trước khi dừng theo kế hoạch. Runner kiểm tra quyền riêng tư, phiên bản cố định, kích thước và SHA-256 từng tệp tải lại. Nếu sao lưu lỗi, runner dừng và giữ checkpoint đã commit cục bộ. Chỉ chạy một phiên ghi vào cùng namespace tại một thời điểm. [Kaggle CLI 2.2.6](https://github.com/Kaggle/kaggle-cli/blob/v2.2.6/src/kaggle/cli.py)
-5. Lặp lại **Save & Run All** để tiếp tục. Runner tìm phiên bản tương thích mới nhất và có thể lùi về đời trước nếu tệp hỏng. Checkpoint `latest` lưu trạng thái model, Adam và GradScaler để tiếp tục. Checkpoint `best` được chọn trên validation. Notebook 05 và 06 đọc cùng định dạng sau khi gắn các dataset checkpoint của thí nghiệm mới. Notebook 05 đánh giá validation. Notebook 06 đánh giá test cho mô hình đủ epoch và minh họa các ca trên lưới gốc. [Kaggle Notebooks](https://www.kaggle.com/docs/notebooks)
+5. Lặp lại **Save & Run All** để tiếp tục. Runner tìm phiên bản tương thích mới nhất và có thể lùi về đời trước nếu tệp hỏng. Checkpoint `latest` lưu trạng thái model, Adam và GradScaler để tiếp tục. Checkpoint `best` được chọn trên validation. Notebook 05 và 06 tự khôi phục checkpoint riêng tư qua Kaggle API. Notebook 05 đánh giá validation. Notebook 06 đánh giá test cho mô hình đủ epoch và minh họa các ca trên lưới gốc. [Kaggle Notebooks](https://www.kaggle.com/docs/notebooks)
 
 Fingerprint kiểm tra namespace, kiến trúc và layout tham số, loss, tối ưu, hình học, lấy mẫu, phiên bản thư viện và checksum manifest cache. Git SHA đầy đủ dùng truy nguồn. Số worker và thời lượng phiên có thể thay đổi khi tiếp tục. Thay batch size làm đổi cấu hình huấn luyện và cần thiết lập phù hợp trước khi tạo checkpoint. Chỉ tăng số epoch một cách chủ động.
 
@@ -215,3 +215,26 @@ Notebook 04 tự đo phương án một và hai GPU. DDP phù hợp khi có trì
 Validation dùng FP32 và hai nhóm bệnh nhân không giao nhau khi probe hai GPU nhanh hơn và khớp nhãn tham chiếu. Cỡ batch cửa sổ được đo riêng cho từng mô hình. Báo cáo ghi chiến lược, GPU, batch, mẫu, throughput, thời gian validation và VRAM. Số đo thực trên Kaggle quyết định cấu hình.
 
 Checkpoint 3D trong namespace hiện tại được kiểm tra với cả cấu hình mới và đúng cấu hình 516 patch trước đây. Mô hình đã đủ epoch tiếp tục được bỏ qua. Model dở dang giữ history, Adam, AMP scaler và checkpoint best, rồi chuyển sang 2.064 patch ở epoch tiếp theo. Marker và báo cáo ghi rõ điểm chuyển tiếp. Kaggle lưu phiên bản mới và giữ phiên bản trước.
+
+
+### Đánh giá độc lập với notebook 05 và 06
+
+Nhập từng notebook từ `main`, chọn GPU, bật Internet, gắn ba cache tiền xử lý và cấp Secret
+`KAGGLE_API_TOKEN` của tài khoản sở hữu checkpoint. Chọn **Save Version → Save & Run All**.
+Mỗi notebook dùng API chỉ đọc, khôi phục lần lượt checkpoint `latest` đủ 20 epoch cùng `best`,
+rồi dọn tệp tải tạm. Notebook 05 chấm 55 bệnh nhân validation và kiểm tra chênh lệch với Dice đã lưu.
+Notebook 06 chấm riêng 56 bệnh nhân test bằng trọng số đã chọn trên validation.
+Phiên bản Kaggle và SHA-256 của `best` được ghi trong cả hai báo cáo để đối chiếu.
+
+Kết quả nằm trong `/kaggle/working/results/<tên_notebook>/brats2020-comparison-v1/`.
+`comparison.json` và `comparison.csv` tổng hợp theo mô hình. Mỗi thư mục mô hình có
+`evaluation.json` và `evaluation.csv` với provenance, lịch sử huấn luyện và chỉ số từng bệnh nhân.
+Notebook 06 giữ hai lát dự đoán dạng nén trong JSON để tạo hình thống nhất giữa các mô hình.
+Nếu chạy lại cùng thư mục kết quả hoặc gắn output đánh giá riêng tư từ một phiên trước, notebook
+có thể dùng lại báo cáo khớp revision, cache, môi trường và checkpoint. Một phiên mới có thể
+tự đánh giá từ đầu bằng các dataset huấn luyện hiện có.
+
+Bảng tốc độ tách suy luận khỏi chấm chỉ số, tải checkpoint và vẽ hình. Probe lấy cấu hình từ
+validation trước khi chạy test. Số bước tối ưu và chi phí huấn luyện phản ánh cách lấy mẫu 2D/3D,
+epoch chuyển 516 → 2.064 patch khi có, cùng phần cứng và chiến lược GPU ghi trong lịch sử.
+Đây là đối chiếu các thí nghiệm đã chạy với điều kiện thực tế của từng mô hình.

@@ -3,9 +3,12 @@
 import gc
 import json
 from math import isfinite
+from pathlib import Path
 from pickle import UnpicklingError
+from tempfile import TemporaryDirectory
 from time import perf_counter
 
+import numpy as np
 import torch
 
 from baseline import (
@@ -360,46 +363,135 @@ def run_experiments(root, directories, manifests, settings, preflights, statuses
     return list(statuses.values())
 
 
-def compare_models(work, inputs, directories, manifests, *, split, device, environment):
-    """Evaluate each validation-selected best checkpoint on the requested cohort."""
-    require_kaggle()
-    from tqdm.auto import tqdm
+def shared_preview_slices(directory, manifest):
+    """Pick the smallest nonempty tumor and median nonempty tumor by native voxel count."""
+    ranked = []
+    for patient_id in sorted(manifest["patients"]):
+        mask = np.load(directory / f"{patient_id}_mask.npy", mmap_mode="r", allow_pickle=False)
+        counts = np.count_nonzero(mask, axis=(1, 2))
+        if counts.any():
+            ranked.append((int(counts.sum()), patient_id, int(counts.argmax())))
+    if not ranked:
+        return {}
+    ranked.sort()
+    return {pid: z for _, pid, z in (ranked[0], ranked[len(ranked) // 2])}
 
+
+def compare_models(work, inputs, directories, manifests, *, split, device, environment, remote, revision, deadline):
+    """Download one verified complete checkpoint pair at a time and evaluate its frozen best."""
+    require_kaggle()
+    if split not in ("validation", "testing"):
+        raise DatasetError("Evaluation split must be validation or testing")
     hashes = cache_hashes(directories)
     name = "05_model_comparison" if split == "validation" else "06_final_evaluation"
     root = work / "results" / name / EXPERIMENT
-    rows, histories, checkpoints = [], {}, {}
-    for mid in tqdm(MODELS, desc=split, unit="model"):
+    root.mkdir(parents=True, exist_ok=True)
+    attached = sorted({p for p in inputs.rglob(name) if p.is_dir()}) if inputs.is_dir() else []
+    manifest = manifests[split]
+    preview_slices = shared_preview_slices(directories[split], manifest) if split == "testing" else {}
+    expected_patients = set(manifest["patients"])
+    rows, histories, previews = [], {}, {}
+    for mid in MODELS:
+        print(f"{mid}: recovering the verified checkpoint for {split}.", flush=True)
         row = {"model_id": mid, "status": "unavailable"}
         state = None
         try:
-            local = work / "results" / EXPERIMENT / "checkpoints" / mid
-            slug = KaggleCheckpoints.ref(mid).split("/")[1]
-            paths = [local, *sorted(inputs.rglob(slug))]
-            path, marker, state = resolve_checkpoint(paths, mid, hashes, environment=environment)
-            if state is None:
-                continue
-            completed = state["epoch"] == state["settings"]["epochs"]
-            if split == "testing" and not completed:
-                row.update(status="incomplete", completed_epochs=state["epoch"])
-                continue
-            best, _ = checkpoint_paths(path, marker)
-            result = evaluate_best(best, directories, manifests, split, device=device, model_id=mid)
-            write_report(root / mid, "evaluation", result, result["patients"])
-            checkpoints[mid], histories[mid] = best, state["history"]
-            report = training_report(mid, MODELS[mid], state["settings"], state,
-                                     status="completed" if completed else "incomplete")
-            row.update({key: value["mean"] for key, value in result["summary"].items()})
+            if perf_counter() >= deadline:
+                raise BudgetStop("Evaluation session deadline reached")
+            with TemporaryDirectory(prefix=f"brats-eval-{mid}-", dir=work) as scratch:
+                local = Path(scratch) / "checkpoint"
+
+                def admit(directory):
+                    candidate = read_checkpoint_pair(directory, mid, hashes, environment=environment)
+                    if candidate["epoch"] != 20 or candidate["settings"]["epochs"] != 20:
+                        raise DatasetError("Evaluation requires a completed 20-epoch training history")
+
+                recovered_reports = local.parent / "reports"
+                if not remote.recover(mid, 20, local, admit, reports=recovered_reports):
+                    row["error"] = "No verified 20-epoch checkpoint was available"
+                    continue
+                marker = read_generation(local)
+                if marker is None:
+                    raise DatasetError("Recovered checkpoint failed verification")
+                state = read_checkpoint_pair(local, mid, hashes, environment=environment, marker=marker)
+                receipt = json.loads((local / "remote-backup.json").read_text(encoding="utf-8"))
+                best, _ = checkpoint_paths(local, marker)
+                identity = {
+                    "experiment": EXPERIMENT, "model_id": mid, "split": split, "source_revision": revision,
+                    "checkpoint_ref": receipt["remote_ref"], "best_sha256": marker["files"]["best"]["sha256"],
+                    "latest_sha256": marker["files"]["latest"]["sha256"], "checkpoint_compatibility": marker["compatibility"],
+                    "cache_manifests": hashes, "preview_slices": preview_slices, "precision": "FP32",
+                    "evaluation_environment": environment,
+                }
+                result = None
+                sources = [root / mid, *(p / EXPERIMENT / mid for p in attached)]
+                for folder in sources:
+                    try:
+                        saved = json.loads((folder / "evaluation.json").read_text(encoding="utf-8"))
+                        patients = saved["patients"]
+                        if (saved.get("provenance") == identity and saved["patient_count"] == len(expected_patients)
+                                and len(patients) == len(expected_patients)
+                                and {item["patient_id"] for item in patients} == expected_patients
+                                and set(saved["previews"]) == set(preview_slices)
+                                and all(key in saved["summary"] for key in ("mean_dice", "hd95_ET_mm"))
+                                and saved["performance"]["plan"]["devices"]):
+                            result = saved
+                            print(f"{mid}: reusing evaluation of the same checkpoint and cohort.", flush=True)
+                            break
+                    except (OSError, ValueError, KeyError, TypeError):
+                        continue
+                if result is None:
+                    result = evaluate_best(best, directories, manifests, split, device=device, model_id=mid,
+                                           benchmark=True, preview_slices=preview_slices, deadline=deadline,
+                                           recorded_score=state["best_validation_mean_dice"])
+                if (result["patient_count"] != len(expected_patients) or len(result["patients"]) != len(expected_patients)
+                        or {item["patient_id"] for item in result["patients"]} != expected_patients
+                        or result["checkpoint_sha256"] != identity["best_sha256"]
+                        or result["checkpoint_epoch"] != marker["best_epoch"]):
+                    raise DatasetError("Evaluation cohort or best checkpoint identity differs")
+                report = training_report(mid, MODELS[mid], state["settings"], state, status="completed")
+                report["parameters"] = result.get("parameters", report["parameters"])
+                io_path = recovered_reports / "epoch_io.json"
+                if io_path.is_file():
+                    report["io_history"] = json.loads(io_path.read_text(encoding="utf-8"))
+                result.update(provenance=identity, training=report)
+                write_report(root / mid, "evaluation", result, result["patients"])
+                state = None
+            histories[mid] = report["history"]
+            previews[mid] = result["previews"]
+            for key, stats in result["summary"].items():
+                row[key] = stats["mean"]
+                if key.startswith(("dice_", "hd95_")) or key == "mean_dice":
+                    row[f"{key}_std"] = stats["std"]
+                if key.startswith("hd95_"):
+                    row[f"{key}_defined"] = stats["defined_patients"]
+                    row[f"{key}_undefined"] = result["patient_count"] - stats["defined_patients"]
             row.update({key: report[key] for key in ("completed_epochs", "parameters", "training_seconds",
-                       "validation_seconds", "samples", "batches", "optimization_steps", "peak_gpu_allocated_bytes")})
-            row.update(status="evaluated", training_status=report["status"], patients=result["patient_count"],
-                       checkpoint_epoch=result["checkpoint_epoch"])
+                       "validation_seconds", "samples", "batches", "optimization_steps", "peak_gpu_allocated_bytes",
+                       "best_validation_mean_dice", "sampling_protocol", "patch_transition")})
+            performance = result["performance"]
+            row.update(status="evaluated", patients=result["patient_count"], checkpoint_epoch=result["checkpoint_epoch"],
+                       checkpoint_ref=identity["checkpoint_ref"], best_sha256=identity["best_sha256"],
+                       validation_dice_delta=result.get("validation_agreement", {}).get("delta"),
+                       validation_reference_delta=result.get("validation_agreement", {}).get("reference_delta"),
+                       training_samples_per_second=(report["samples"] / report["training_seconds"]
+                                                    if report["training_seconds"] and report["samples"] is not None else None),
+                       evaluation_devices=performance["plan"]["devices"],
+                       inference_patients_per_second=performance["inference_patients_per_second"],
+                       evaluation_wall_seconds=performance["wall_seconds"],
+                       evaluation_peak_bytes_by_device=performance["peak_bytes_by_device"])
+        except (BudgetStop, PersistenceBudgetStop) as exc:
+            row.update(status="interrupted", error=str(exc))
+            break
         except RUN_ERRORS as exc:
             row.update(status="failed", error=str(exc))
+            print(f"{mid}: evaluation failed. {exc}", flush=True)
+            if isinstance(exc, SubprocessCleanupError):
+                break
         finally:
             state = None
             rows.append(row)
             gc.collect()
             torch.cuda.empty_cache()
             write_report(root, "comparison", {"experiment": EXPERIMENT, "split": split, "models": rows}, rows)
-    return rows, histories, checkpoints
+    return rows, histories, previews

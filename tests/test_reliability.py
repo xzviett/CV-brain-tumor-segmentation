@@ -3,6 +3,7 @@ from io import StringIO
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -17,7 +18,7 @@ import torch
 from baseline import (batched_sliding, checked_loss, close_loader, epoch_fits, epoch_time_required,
                       epoch_workload, estimate_epoch, patient_metrics, probe_timings, select_workers,
                       sliding_logits, training_report)
-from baseline import validation_dice, write_report
+from baseline import evaluate_best, validation_dice, write_report
 from checkpoints import (EXPERIMENT, SCHEMA, checkpoint_paths, commit_generation, compatibility,
                          parameter_layout, patch_transition, read_generation)
 from config import DatasetError
@@ -46,6 +47,31 @@ def state(epoch, best, *, model_id="unet3d", epochs=20, duration=1, legacy=False
 
 
 class ReliabilityTests(TestCase):
+    def test_validation_dice_discrepancy_runs_a_reference_pass(self):
+        fixture = state(16, 16, model_id="unet2d")
+        model = MagicMock()
+        report = {"summary": {"mean_dice": {"mean": 0.48}}, "patient_count": 2,
+                  "patients": [{"device": "cpu", "inference_seconds": 2, "metric_seconds": 3},
+                               {"device": "cpu", "inference_seconds": 1, "metric_seconds": 5}]}
+        with (patch("baseline.require_kaggle"), patch("baseline.torch.load", return_value=fixture),
+              patch("baseline.cache_hashes", return_value=fixture["cache_manifests"]),
+              patch("baseline.build_model", return_value=model), patch("baseline.sha256", return_value="f" * 64),
+              patch("baseline.evaluate", side_effect=[report, {"summary": {"mean_dice": {"mean": 0.499}}}]) as run):
+            result = evaluate_best(Path("verified-best.pt"), {"validation": Path(".")}, {"validation": {}},
+                                   "validation", device="cpu", model_id="unet2d", recorded_score=0.5)
+        self.assertTrue(run.call_args_list[0].kwargs["hd95"])
+        self.assertFalse(run.call_args_list[1].kwargs["hd95"])
+        self.assertAlmostEqual(result["validation_agreement"]["delta"], -0.02)
+        self.assertAlmostEqual(result["validation_agreement"]["reference_delta"], -0.001)
+        self.assertAlmostEqual(result["performance"]["inference_patients_per_second"], 2 / 3)
+        self.assertEqual(result["performance"]["metric_seconds_sum"], 8)
+        for row in fixture["history"]:
+            del row["training_batch_seconds"]
+            del row["peak_gpu_allocated_bytes"]
+        historical = training_report("unet2d", MODELS["unet2d"], fixture["settings"], fixture, status="completed")
+        self.assertIsNone(historical["training_seconds"])
+        self.assertIsNone(historical["peak_gpu_allocated_bytes"])
+
     def test_one_way_patch_migration_preserves_old_best_and_publishes_a_new_version(self):
         old = state(2, 2, legacy=True)
         upgraded = state(3, 2)
@@ -629,39 +655,62 @@ class ReliabilityTests(TestCase):
             self.assertIn("Runtime reserve reached", rows[0]["stop_reason"])
             self.assertTrue(all(row["status"] == "pending" for row in rows[1:]))
 
-    def test_comparison_and_held_out_evaluation_pick_namespace_best(self):
+    def test_both_evaluations_require_complete_best_and_reuse_verified_results(self):
         with TemporaryDirectory() as temp:
             root = Path(temp)
             mid = "unet2d"
-            inputs = root / "input"
-            slug = KaggleCheckpoints.ref(mid).split("/")[-1]
-            attached = inputs / "datasets" / "owner" / slug
-            attached.mkdir(parents=True)
-            fixture = state(1, 1, model_id=mid, epochs=1)
-            marker = commit_generation(attached, fixture, None)
-            best = checkpoint_paths(attached, marker)[0]
-            partial_slug = KaggleCheckpoints.ref("unetpp2d").split("/")[-1]
-            partial = attached.with_name(partial_slug)
-            partial.mkdir()
-            commit_generation(partial, state(1, 1, model_id="unetpp2d"), None)
-            result = {"summary": {"mean_dice": {"mean": 0.5}}, "patients": [],
-                      "checkpoint_epoch": 1, "patient_count": 1}
-            with (patch("experiments.require_kaggle"), patch("experiments.cache_hashes", return_value=fixture["cache_manifests"]),
-                  patch("experiments.evaluate_best", return_value=result) as evaluate):
+            fixture = state(20, 16, model_id=mid)
+            archive = root / "remote-fixture"
+            archive.mkdir()
+            best = state(16, 16, model_id=mid)
+            first = commit_generation(archive, best, None)
+            marker = commit_generation(archive, fixture, first)
+            self.assertNotEqual(marker["files"]["best"], marker["files"]["latest"])
+            remote = MagicMock()
+
+            def recover(model, epoch, destination, admit, **_):
+                self.assertEqual(epoch, 20)
+                if model != mid:
+                    return False
+                shutil.copytree(archive, destination)
+                (destination / "remote-backup.json").write_text(json.dumps({"remote_ref": f"{remote_ref}/3"}))
+                admit(destination)
+                return True
+
+            remote_ref = KaggleCheckpoints.ref(mid)
+            remote.recover.side_effect = recover
+            result = {"summary": {"mean_dice": {"mean": 0.5, "std": 0.0, "defined_patients": 1},
+                                  "hd95_ET_mm": {"mean": None, "std": None, "defined_patients": 0}},
+                      "patients": [{"patient_id": "p"}], "previews": {},
+                      "checkpoint_sha256": marker["files"]["best"]["sha256"], "checkpoint_epoch": 16,
+                      "patient_count": 1, "performance": {"plan": {"devices": ["cuda:0"]},
+                            "inference_patients_per_second": 1.0, "wall_seconds": 1.0, "peak_bytes_by_device": {}}}
+            manifests = {split: {"patients": {"p": {}}} for split in ("validation", "testing")}
+            with (patch("experiments.require_kaggle"),
+                  patch("experiments.cache_hashes", return_value=fixture["cache_manifests"]),
+                  patch("experiments.shared_preview_slices", return_value={}),
+                  patch("experiments.evaluate_best", side_effect=lambda *a, **k: dict(result)) as evaluate):
                 for split in ("validation", "testing"):
-                    rows, _, checkpoints = compare_models(root, inputs, {}, {}, split=split,
-                                                          device="cuda", environment=fixture["environment"])
-                    self.assertEqual(rows[0]["training_status"], "completed")
-                    self.assertTrue(all(row["status"] == "unavailable" for row in rows[2:]))
-                    self.assertEqual(evaluate.call_args.args[3], split)
-                    if split == "testing":
-                        self.assertEqual(rows[1]["status"], "incomplete")
-                        self.assertEqual(checkpoints, {mid: best})
-                    else:
-                        self.assertEqual(rows[1]["training_status"], "incomplete")
-                        self.assertEqual(checkpoints[mid], best)
-                        self.assertIn("unetpp2d", checkpoints)
+                    options = dict(split=split, device="cuda", environment=fixture["environment"],
+                                   remote=remote, revision="a" * 64, deadline=perf_counter() + 300)
+                    for _ in range(2):
+                        rows, histories, _ = compare_models(root, root / "input", {"testing": root}, manifests, **options)
+                        self.assertEqual(rows[0]["status"], "evaluated")
+                        self.assertEqual(rows[0]["checkpoint_epoch"], 16)
+                        self.assertEqual(rows[0]["hd95_ET_mm_undefined"], 1)
+                        self.assertEqual(len(histories[mid]), 20)
+                        self.assertTrue(all(row["status"] == "unavailable" for row in rows[1:]))
+                    call = evaluate.call_args
+                    self.assertEqual(call.args[0].name, marker["files"]["best"]["name"])
+                    self.assertEqual(call.args[3], split)
+                    self.assertTrue(call.kwargs["benchmark"])
+                self.assertEqual(evaluate.call_count, 2)
+                options["revision"] = "b" * 64
+                changed, _, _ = compare_models(root, root / "input", {"testing": root}, manifests, **options)
+                self.assertEqual(changed[0]["status"], "evaluated")
                 self.assertEqual(evaluate.call_count, 3)
+            remote.backup.assert_not_called()
+            self.assertFalse(any(root.glob("brats-eval-*")))
 
     def test_remote_versions_are_verified_and_failures_keep_local_generation(self):
         store = KaggleCheckpoints("mock-secret")
