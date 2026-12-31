@@ -27,4 +27,5 @@ dist/
 !/data/.gitkeep
 /results/audits/
 /results/checkpoints/
+/results/04_baseline_training/*/checkpoints/
 /results/predictions/

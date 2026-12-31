@@ -1,0 +1,40 @@
+{
+  "experiment": "brats2020-comparison-v1",
+  "source_revision": "5b57cca7cb08bedf7a0e57244c98a9212008b40379bd17a091319c72635b78b4",
+  "hours": 15,
+  "safety_minutes": 30,
+  "completed": [
+    "unet2d",
+    "unetpp2d",
+    "deeplabv3plus2d",
+    "swinunet2d",
+    "unet3d",
+    "unetpp3d",
+    "swinunetr3d"
+  ],
+  "failed": [],
+  "incomplete": [],
+  "verified_remote_checkpoints": {
+    "unet2d": "viettranxuan/brats2020-comparison-v1-unet2d/7",
+    "unetpp2d": "viettranxuan/brats2020-comparison-v1-unetpp2d/8",
+    "deeplabv3plus2d": "viettranxuan/brats2020-comparison-v1-deeplabv3plus2d/9",
+    "swinunet2d": "viettranxuan/brats2020-comparison-v1-swinunet2d/8",
+    "unet3d": "viettranxuan/brats2020-comparison-v1-unet3d/8",
+    "unetpp3d": "viettranxuan/brats2020-comparison-v1-unetpp3d/8",
+    "swinunetr3d": "viettranxuan/brats2020-comparison-v1-swinunetr3d/8"
+  },
+  "failure_stages": {},
+  "cleanup": {
+    "unetpp3d": {
+      "status": "completed",
+      "seconds": 0.1528701999995974
+    },
+    "swinunetr3d": {
+      "status": "completed",
+      "seconds": 0.1882879939985287
+    }
+  },
+  "elapsed_seconds": 27945.0,
+  "status": "completed",
+  "another_run_required": false
+}

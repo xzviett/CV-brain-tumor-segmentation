@@ -17,7 +17,7 @@ Mặt nạ gốc có nhãn 0 cho nền, 1 cho phần lõi hoại tử hoặc u k
 
 ## Quy trình nghiên cứu
 
-Quy trình đi từ NIfTI qua khảo sát, tiền xử lý và cache theo split đến huấn luyện U-Net 2D và đánh giá trên thể tích gốc.
+Quy trình đi từ NIfTI qua khảo sát, tiền xử lý và cache theo split đến huấn luyện bảy mô hình và đánh giá trên thể tích gốc.
 
 | Notebook | Nội dung |
 | --- | --- |
@@ -29,7 +29,7 @@ Quy trình đi từ NIfTI qua khảo sát, tiền xử lý và cache theo split 
 | [05 · So sánh validation](notebooks/05_model_comparison.ipynb) | So sánh Dice, HD95, đường học và chi phí trên các checkpoint tương thích |
 | [06 · Đánh giá test](notebooks/06_final_evaluation.ipynb) | Suy luận test, phục hồi lưới gốc và xuất Dice, HD95 |
 
-Notebook 01 lưu kết quả khảo sát BraTS2020. Lần chạy notebook 02 sau khi sửa nhãn đã xử lý thành công và phục hồi chính xác mặt nạ sau sửa của 258 ca training. Lần chạy trước khi sửa hoàn thành 256/258 ca. Notebook 03 đã xác nhận đọc đủ ba cache riêng tư trên Kaggle. U-Net 2D đã hoàn thành 20 epoch trên Kaggle. Epoch 16 đạt Mean Dice validation 0,8365829101743841. Sáu kiến trúc còn lại đang chờ chạy. [Báo cáo sau sửa](results/02_data_preprocessing/preprocessing_statistics.json) · [Báo cáo trước sửa](https://github.com/xzviett/CV-brain-tumor-segmentation/blob/07b1f36/results/02_data_preprocessing/preprocessing_statistics.json)
+Lần chạy notebook 02 sau khi sửa nhãn đã xử lý thành công và phục hồi chính xác mặt nạ sau sửa của 258 ca training. Lần chạy trước khi sửa hoàn thành 256/258 ca. Notebook 03 đã xác nhận đọc đủ ba cache riêng tư trên Kaggle. Trong thí nghiệm so sánh, cả bảy mô hình hoàn thành 20 epoch, sau đó được đánh giá trên 55 ca validation và 56 ca test. [Báo cáo tiền xử lý sau sửa](results/02_data_preprocessing/preprocessing_statistics.json) · [Báo cáo trước sửa](https://github.com/xzviett/CV-brain-tumor-segmentation/blob/07b1f36/results/02_data_preprocessing/preprocessing_statistics.json)
 
 ## Cấu trúc kho
 
@@ -37,6 +37,7 @@ Notebook 01 lưu kết quả khảo sát BraTS2020. Lần chạy notebook 02 sau
 .
 ├── config.py, dataset.py, audit_dataset.py, visualization.py, preprocessing.py
 ├── dataloader.py, baseline.py, experiments.py
+├── checkpoints.py, kaggle_checkpoints.py
 ├── data/
 ├── models/unet.py, models/segmentation.py
 ├── docs/dataset.md
@@ -45,23 +46,27 @@ Notebook 01 lưu kết quả khảo sát BraTS2020. Lần chạy notebook 02 sau
 ├── notebooks/02a_preprocessing_failure_analysis.ipynb
 ├── notebooks/03_data_loading.ipynb, 04_baseline_training.ipynb
 ├── notebooks/05_model_comparison.ipynb, 06_final_evaluation.ipynb
-├── results/01_dataset_exploration/
-│   ├── brats-training-metadata.json
-│   ├── brats-validation-metadata.json
-│   └── patient_statistics/
-└── tests/
+└── results/
+    ├── 01_dataset_exploration/
+    ├── 02_data_preprocessing/
+    ├── 02a_preprocessing_failure_analysis/
+    ├── 03_data_loading/
+    ├── 04_baseline_training/brats2020-comparison-v1/
+    ├── 05_model_comparison/brats2020-comparison-v1/
+    ├── 06_final_evaluation/brats2020-comparison-v1/
+    └── historical_unet2d/
 ```
 
-Các mô-đun Python cung cấp chức năng có thể dùng lại. Notebook giữ hình, bảng và diễn giải. Thư mục kết quả chứa [báo cáo audit và JSON theo bệnh nhân](results/01_dataset_exploration/). Dữ liệu MRI cục bộ đặt trong `data/`.
+Các mô-đun Python triển khai quy trình dùng chung. Notebook giữ hình, bảng và diễn giải. Thư mục `results/` giữ các tệp có thể phân tích lại, từ báo cáo audit và JSON theo bệnh nhân đến báo cáo huấn luyện, validation và test. Dữ liệu MRI và bản checkpoint cục bộ đặt trong `data/`, ngoài Git. [Báo cáo khảo sát dữ liệu](results/01_dataset_exploration/)
 
 ## Phát triển cục bộ trên Windows
 
-Dùng Python 3.11.9 và môi trường `.venv` từ thư mục gốc. Windows dùng để sửa mã, kiểm tra cú pháp và chạy unit test trên mảng hoặc tensor nhỏ. Kiểm tra mô hình chỉ chạy một lượt forward/backward của U-Net thu nhỏ trên CPU. Kiểm thử I/O dùng tệp nhỏ trong thư mục tự dọn, dưới 10 MiB tổng cộng.
+Dùng Python 3.11.9 và môi trường `.venv` từ thư mục gốc. Windows dùng để sửa mã và kiểm tra cú pháp, import và phụ thuộc.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cpu
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m pip check
 .\.venv\Scripts\python.exe audit_dataset.py --help
 ```
 
@@ -192,7 +197,7 @@ Validation và test suy luận trên toàn lưới MRI gốc. Suy luận 2D bỏ
 
 Fingerprint kiểm tra namespace, kiến trúc và layout tham số, loss, tối ưu, hình học, lấy mẫu, phiên bản thư viện và checksum manifest cache. Git SHA đầy đủ dùng truy nguồn. Số worker và thời lượng phiên có thể thay đổi khi tiếp tục. Thay batch size làm đổi cấu hình huấn luyện và cần thiết lập phù hợp trước khi tạo checkpoint. Chỉ tăng số epoch một cách chủ động.
 
-Kaggle có thể ngắt phiên trước ngân sách cấu hình hoặc giới hạn lưu trữ và tốc độ truyền. Phiên bị ngắt đột ngột tiếp tục từ backup đã xác minh gần nhất. Một số GPU cũ có thể thiếu hỗ trợ trong bản PyTorch CUDA đi kèm. Notebook kiểm tra phép tính CUDA trước preflight và chỉ dùng một GPU cho mỗi mô hình. [Báo cáo tương thích P100 của Kaggle](https://github.com/Kaggle/docker-python/issues/1546)
+Kaggle có thể ngắt phiên trước ngân sách cấu hình hoặc vì giới hạn lưu trữ và tốc độ truyền. Phiên bị ngắt đột ngột tiếp tục từ bản sao checkpoint đã xác minh gần nhất. Một số GPU cũ có thể thiếu hỗ trợ trong bản PyTorch CUDA đi kèm. Notebook kiểm tra phép tính CUDA trước preflight. [Báo cáo tương thích P100 của Kaggle](https://github.com/Kaggle/docker-python/issues/1546)
 
 ### Kết quả U-Net 2D lịch sử
 
@@ -234,7 +239,15 @@ Nếu chạy lại cùng thư mục kết quả hoặc gắn output đánh giá 
 có thể dùng lại báo cáo khớp revision, cache, môi trường và checkpoint. Một phiên mới có thể
 tự đánh giá từ đầu bằng các dataset huấn luyện hiện có.
 
+Bản lưu của thí nghiệm bảy mô hình gồm báo cáo huấn luyện, validation và test. Notebook 05 và 06
+giữ bảng và hình từ Kaggle. Báo cáo validation và test có JSON/CSV tổng hợp và theo từng bệnh nhân,
+cùng phiên bản checkpoint và SHA-256 của `best`. Trên 55 ca validation, chênh lệch tuyệt đối lớn nhất
+giữa Mean Dice đánh giá lại và điểm chọn checkpoint là khoảng 3,27 × 10⁻⁸, dưới ngưỡng 0,001.
+Notebook 04 trong kho là bản để chạy lại. Báo cáo tải về ghi lại phiên huấn luyện đã hoàn tất.
+[Huấn luyện](results/04_baseline_training/brats2020-comparison-v1/) · [Validation](results/05_model_comparison/brats2020-comparison-v1/) · [Test](results/06_final_evaluation/brats2020-comparison-v1/)
+
 Bảng tốc độ tách suy luận khỏi chấm chỉ số, tải checkpoint và vẽ hình. Probe lấy cấu hình từ
-validation trước khi chạy test. Số bước tối ưu và chi phí huấn luyện phản ánh cách lấy mẫu 2D/3D,
-epoch chuyển 516 → 2.064 patch khi có, cùng phần cứng và chiến lược GPU ghi trong lịch sử.
-Đây là đối chiếu các thí nghiệm đã chạy với điều kiện thực tế của từng mô hình.
+validation trước khi chạy test. Trong các lần chạy đã lưu, `unet3d` dùng 516 patch mỗi epoch,
+`unetpp3d` chuyển từ 516 sang 2.064 patch tại epoch 10, còn `swinunetr3d` dùng 2.064 patch từ đầu.
+Số bước tối ưu, phần cứng và chiến lược GPU khác nhau giữa các mô hình. Khi diễn giải bảng,
+cần tính đến các chênh lệch này cùng với kiến trúc.

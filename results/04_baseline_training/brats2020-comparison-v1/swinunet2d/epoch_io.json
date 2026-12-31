@@ -1,0 +1,102 @@
+[
+  {
+    "epoch": 1,
+    "serialization_seconds": 0.6977946610004437,
+    "persistence_seconds": null
+  },
+  {
+    "epoch": 2,
+    "serialization_seconds": 0.6983344420004869,
+    "persistence_seconds": null
+  },
+  {
+    "epoch": 3,
+    "serialization_seconds": 0.7207365250005751,
+    "persistence_seconds": 32.775463904999924
+  },
+  {
+    "epoch": 4,
+    "serialization_seconds": 0.9118784689999302,
+    "persistence_seconds": null
+  },
+  {
+    "epoch": 5,
+    "serialization_seconds": 0.9269816510004603,
+    "persistence_seconds": null
+  },
+  {
+    "epoch": 6,
+    "serialization_seconds": 0.7027059939991886,
+    "persistence_seconds": 23.14262083200083
+  },
+  {
+    "epoch": 7,
+    "serialization_seconds": 0.7154044819999399,
+    "persistence_seconds": null
+  },
+  {
+    "epoch": 8,
+    "serialization_seconds": 0.9322369710007479,
+    "persistence_seconds": null
+  },
+  {
+    "epoch": 9,
+    "serialization_seconds": 0.9120766610012652,
+    "persistence_seconds": 27.397134373999506
+  },
+  {
+    "epoch": 10,
+    "serialization_seconds": 0.9128379859994311,
+    "persistence_seconds": null
+  },
+  {
+    "epoch": 11,
+    "serialization_seconds": 0.921828798000206,
+    "persistence_seconds": null
+  },
+  {
+    "epoch": 12,
+    "serialization_seconds": 0.9171141240003635,
+    "persistence_seconds": 26.444915163998303
+  },
+  {
+    "epoch": 13,
+    "serialization_seconds": 0.9185104930002126,
+    "persistence_seconds": null
+  },
+  {
+    "epoch": 14,
+    "serialization_seconds": 0.7085760010013473,
+    "persistence_seconds": null
+  },
+  {
+    "epoch": 15,
+    "serialization_seconds": 0.9556422530004056,
+    "persistence_seconds": 26.65082319099747
+  },
+  {
+    "epoch": 16,
+    "serialization_seconds": 0.6887226569997438,
+    "persistence_seconds": null
+  },
+  {
+    "epoch": 17,
+    "serialization_seconds": 0.7141357449982024,
+    "persistence_seconds": null
+  },
+  {
+    "epoch": 18,
+    "serialization_seconds": 0.930248674001632,
+    "persistence_seconds": 25.75316734200169
+  },
+  {
+    "epoch": 19,
+    "serialization_seconds": 0.7274357999995118,
+    "persistence_seconds": null
+  },
+  {
+    "epoch": 20,
+    "serialization_seconds": 0.9321114110025519,
+    "persistence_seconds": null
+  }
+]

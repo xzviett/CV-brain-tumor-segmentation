@@ -1,0 +1,1695 @@
+{
+  "split": "validation",
+  "patient_count": 55,
+  "summary": {
+    "dice_WT": {
+      "mean": 0.8849477881334739,
+      "std": 0.10556463798416417,
+      "defined_patients": 55
+    },
+    "hd95_WT_mm": {
+      "mean": 8.294362964969991,
+      "std": 16.723225262952546,
+      "defined_patients": 55
+    },
+    "dice_TC": {
+      "mean": 0.8202321188687302,
+      "std": 0.20478448965462426,
+      "defined_patients": 55
+    },
+    "hd95_TC_mm": {
+      "mean": 8.27680293655584,
+      "std": 16.71800096660197,
+      "defined_patients": 54
+    },
+    "dice_ET": {
+      "mean": 0.7842284217804311,
+      "std": 0.2091669997019583,
+      "defined_patients": 55
+    },
+    "hd95_ET_mm": {
+      "mean": 7.260064053248533,
+      "std": 17.15515041553968,
+      "defined_patients": 54
+    },
+    "mean_dice": {
+      "mean": 0.8298027762608783,
+      "std": 0.14047588700355707,
+      "defined_patients": 55
+    },
+    "inference_seconds": {
+      "mean": 24.214275841999964,
+      "std": 0.3013569560149209,
+      "defined_patients": 55
+    },
+    "metric_seconds": {
+      "mean": 6.713937304654569,
+      "std": 0.7767414196927551,
+      "defined_patients": 55
+    }
+  },
+  "patients": [
+    {
+      "patient_id": "BraTS20_Training_025",
+      "dice_WT": 0.9205149697461823,
+      "hd95_WT_mm": 2.8284271247461903,
+      "dice_TC": 0.9660698835274543,
+      "hd95_TC_mm": 1.0,
+      "dice_ET": 0.8927378515246202,
+      "hd95_ET_mm": 1.0,
+      "mean_dice": 0.9264409015994189,
+      "inference_seconds": 24.385774255999877,
+      "metric_seconds": 6.711256842999774,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_026",
+      "dice_WT": 0.9371032449987718,
+      "hd95_WT_mm": 2.449489742783178,
+      "dice_TC": 0.7397407854787633,
+      "hd95_TC_mm": 6.4031242374328485,
+      "dice_ET": 0.6952234334692519,
+      "hd95_ET_mm": 6.711910235030611,
+      "mean_dice": 0.7906891546489291,
+      "inference_seconds": 23.648040777000006,
+      "metric_seconds": 7.212194371999885,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_030",
+      "dice_WT": 0.8124157563863399,
+      "hd95_WT_mm": 6.6332495807108,
+      "dice_TC": 0.8359739662086648,
+      "hd95_TC_mm": 14.214427225813058,
+      "dice_ET": 0.79557095510696,
+      "hd95_ET_mm": 5.899054205448769,
+      "mean_dice": 0.8146535592339882,
+      "inference_seconds": 24.439092630999767,
+      "metric_seconds": 6.7593812610002715,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_035",
+      "dice_WT": 0.8415862384300737,
+      "hd95_WT_mm": 8.06225774829855,
+      "dice_TC": 0.8259698935258842,
+      "hd95_TC_mm": 7.0,
+      "dice_ET": 0.7684712576353443,
+      "hd95_ET_mm": 2.0,
+      "mean_dice": 0.8120091298637675,
+      "inference_seconds": 24.024247763999938,
+      "metric_seconds": 7.334818756999994,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_037",
+      "dice_WT": 0.9193747071219524,
+      "hd95_WT_mm": 3.605551275463989,
+      "dice_TC": 0.702327047629965,
+      "hd95_TC_mm": 24.819347291981714,
+      "dice_ET": 0.8241938537262573,
+      "hd95_ET_mm": 1.4142135623730951,
+      "mean_dice": 0.8152985361593915,
+      "inference_seconds": 24.65786035500014,
+      "metric_seconds": 6.912135035000119,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_038",
+      "dice_WT": 0.9016602286971426,
+      "hd95_WT_mm": 2.8284271247461903,
+      "dice_TC": 0.8122911051212938,
+      "hd95_TC_mm": 6.0,
+      "dice_ET": 0.745664962128494,
+      "hd95_ET_mm": 3.7416573867739413,
+      "mean_dice": 0.8198720986489767,
+      "inference_seconds": 24.05199907799988,
+      "metric_seconds": 7.246370403000128,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_041",
+      "dice_WT": 0.9376165605399347,
+      "hd95_WT_mm": 1.7320508075688772,
+      "dice_TC": 0.9128229188047973,
+      "hd95_TC_mm": 2.8284271247461903,
+      "dice_ET": 0.7754667264674553,
+      "hd95_ET_mm": 1.7320508075688772,
+      "mean_dice": 0.8753020686040625,
+      "inference_seconds": 24.024210740999933,
+      "metric_seconds": 7.202157262000128,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_048",
+      "dice_WT": 0.6533576955178092,
+      "hd95_WT_mm": 12.529964086141668,
+      "dice_TC": 0.8699523052464229,
+      "hd95_TC_mm": 2.0,
+      "dice_ET": 0.6601586333129957,
+      "hd95_ET_mm": 3.0,
+      "mean_dice": 0.7278228780257426,
+      "inference_seconds": 23.720587562999754,
+      "metric_seconds": 6.459010800000215,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_053",
+      "dice_WT": 0.9485502351321157,
+      "hd95_WT_mm": 1.7320508075688772,
+      "dice_TC": 0.8565132994071665,
+      "hd95_TC_mm": 4.898979485566356,
+      "dice_ET": 0.8619757145129646,
+      "hd95_ET_mm": 1.0,
+      "mean_dice": 0.8890130830174156,
+      "inference_seconds": 24.25322115600011,
+      "metric_seconds": 6.9212370320001355,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_058",
+      "dice_WT": 0.6808954992203541,
+      "hd95_WT_mm": 11.532562594670797,
+      "dice_TC": 0.7184641672529902,
+      "hd95_TC_mm": 6.557438524302,
+      "dice_ET": 0.6748157780667534,
+      "hd95_ET_mm": 5.477225575051661,
+      "mean_dice": 0.6913918148466992,
+      "inference_seconds": 24.104743491000136,
+      "metric_seconds": 6.949468074999913,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_072",
+      "dice_WT": 0.7778905013257269,
+      "hd95_WT_mm": 7.54983443527075,
+      "dice_TC": 0.9372205444514401,
+      "hd95_TC_mm": 3.0,
+      "dice_ET": 0.8817359950520456,
+      "hd95_ET_mm": 2.23606797749979,
+      "mean_dice": 0.8656156802764041,
+      "inference_seconds": 24.43346691500028,
+      "metric_seconds": 7.203183677999732,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_075",
+      "dice_WT": 0.9408245516524828,
+      "hd95_WT_mm": 3.1622776601683795,
+      "dice_TC": 0.9502524340353323,
+      "hd95_TC_mm": 2.8284271247461903,
+      "dice_ET": 0.7745472629574373,
+      "hd95_ET_mm": 1.4142135623730951,
+      "mean_dice": 0.8885414162150841,
+      "inference_seconds": 24.332582266999907,
+      "metric_seconds": 7.751492894999956,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_085",
+      "dice_WT": 0.8926066139628104,
+      "hd95_WT_mm": 2.449489742783178,
+      "dice_TC": 0.897564746810978,
+      "hd95_TC_mm": 2.23606797749979,
+      "dice_ET": 0.6891943489881635,
+      "hd95_ET_mm": 2.8284271247461903,
+      "mean_dice": 0.8264552365873173,
+      "inference_seconds": 24.5644032969999,
+      "metric_seconds": 6.500724735999938,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_090",
+      "dice_WT": 0.9274014155712841,
+      "hd95_WT_mm": 2.8284271247461903,
+      "dice_TC": 0.9703507860818659,
+      "hd95_TC_mm": 1.0,
+      "dice_ET": 0.9148796785605101,
+      "hd95_ET_mm": 1.0,
+      "mean_dice": 0.93754396007122,
+      "inference_seconds": 24.663988030999917,
+      "metric_seconds": 6.845939991999785,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_101",
+      "dice_WT": 0.9191488761270478,
+      "hd95_WT_mm": 3.7416573867739413,
+      "dice_TC": 0.8948148148148148,
+      "hd95_TC_mm": 4.123105625617661,
+      "dice_ET": 0.8651629072681705,
+      "hd95_ET_mm": 3.0,
+      "mean_dice": 0.8930421994033444,
+      "inference_seconds": 24.816235894999863,
+      "metric_seconds": 6.987114242000189,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_110",
+      "dice_WT": 0.5826398210290827,
+      "hd95_WT_mm": 28.306353183019095,
+      "dice_TC": 0.8346361996392062,
+      "hd95_TC_mm": 2.23606797749979,
+      "dice_ET": 0.8444535407286123,
+      "hd95_ET_mm": 2.23606797749979,
+      "mean_dice": 0.7539098537989671,
+      "inference_seconds": 25.03137040699994,
+      "metric_seconds": 6.448304619000282,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_111",
+      "dice_WT": 0.9328582931644955,
+      "hd95_WT_mm": 2.0,
+      "dice_TC": 0.9589341331180067,
+      "hd95_TC_mm": 1.4142135623730951,
+      "dice_ET": 0.9142619542619542,
+      "hd95_ET_mm": 1.0,
+      "mean_dice": 0.9353514601814855,
+      "inference_seconds": 24.14625326000032,
+      "metric_seconds": 6.693338132000008,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_119",
+      "dice_WT": 0.7934162566809957,
+      "hd95_WT_mm": 6.4031242374328485,
+      "dice_TC": 0.9466871716006664,
+      "hd95_TC_mm": 1.0,
+      "dice_ET": 0.8753778972119584,
+      "hd95_ET_mm": 1.0,
+      "mean_dice": 0.8718271084978735,
+      "inference_seconds": 24.311634384000172,
+      "metric_seconds": 6.45994114899986,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_120",
+      "dice_WT": 0.9240178940641329,
+      "hd95_WT_mm": 47.095647357266465,
+      "dice_TC": 0.9652891312360018,
+      "hd95_TC_mm": 1.4142135623730951,
+      "dice_ET": 0.8872793577633145,
+      "hd95_ET_mm": 1.0,
+      "mean_dice": 0.9255287943544831,
+      "inference_seconds": 24.51613822699983,
+      "metric_seconds": 7.309520892000364,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_130",
+      "dice_WT": 0.8818124271735055,
+      "hd95_WT_mm": 4.242640687119285,
+      "dice_TC": 0.9606411787462366,
+      "hd95_TC_mm": 1.4142135623730951,
+      "dice_ET": 0.8824979213683335,
+      "hd95_ET_mm": 1.4142135623730951,
+      "mean_dice": 0.9083171757626918,
+      "inference_seconds": 24.73706736200029,
+      "metric_seconds": 7.617828934000045,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_138",
+      "dice_WT": 0.9352114443771316,
+      "hd95_WT_mm": 3.1622776601683795,
+      "dice_TC": 0.7765344339983185,
+      "hd95_TC_mm": 11.045361017187261,
+      "dice_ET": 0.8998744979919678,
+      "hd95_ET_mm": 2.0,
+      "mean_dice": 0.870540125455806,
+      "inference_seconds": 24.649578331000157,
+      "metric_seconds": 7.014156390000153,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_140",
+      "dice_WT": 0.9509187784832036,
+      "hd95_WT_mm": 1.7320508075688772,
+      "dice_TC": 0.9449742083787024,
+      "hd95_TC_mm": 2.23606797749979,
+      "dice_ET": 0.8950353308249978,
+      "hd95_ET_mm": 1.0,
+      "mean_dice": 0.9303094392289678,
+      "inference_seconds": 24.95611506899968,
+      "metric_seconds": 7.1630884010000955,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_141",
+      "dice_WT": 0.9002471624313104,
+      "hd95_WT_mm": 7.0,
+      "dice_TC": 0.0,
+      "hd95_TC_mm": null,
+      "dice_ET": 0.0,
+      "hd95_ET_mm": null,
+      "mean_dice": 0.3000823874771035,
+      "inference_seconds": 24.066638776999753,
+      "metric_seconds": 2.274365948000195,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_142",
+      "dice_WT": 0.9210965978128797,
+      "hd95_WT_mm": 1.4142135623730951,
+      "dice_TC": 0.9484115418245409,
+      "hd95_TC_mm": 1.0,
+      "dice_ET": 0.9250479168768284,
+      "hd95_ET_mm": 2.23606797749979,
+      "mean_dice": 0.9315186855047496,
+      "inference_seconds": 24.323923411999658,
+      "metric_seconds": 6.032187348000207,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_152",
+      "dice_WT": 0.9694636805657876,
+      "hd95_WT_mm": 1.4142135623730951,
+      "dice_TC": 0.9656431156602266,
+      "hd95_TC_mm": 1.4142135623730951,
+      "dice_ET": 0.9379242255954585,
+      "hd95_ET_mm": 1.0,
+      "mean_dice": 0.9576770072738242,
+      "inference_seconds": 24.012313948000156,
+      "metric_seconds": 6.8815772869998,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_165",
+      "dice_WT": 0.9392806557224789,
+      "hd95_WT_mm": 2.0,
+      "dice_TC": 0.9515175811812174,
+      "hd95_TC_mm": 1.4142135623730951,
+      "dice_ET": 0.9370540485888437,
+      "hd95_ET_mm": 1.4142135623730951,
+      "mean_dice": 0.9426174284975133,
+      "inference_seconds": 24.085067870999865,
+      "metric_seconds": 7.1383977979999145,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_170",
+      "dice_WT": 0.9558970693352394,
+      "hd95_WT_mm": 1.7320508075688772,
+      "dice_TC": 0.9462146214621462,
+      "hd95_TC_mm": 1.7320508075688772,
+      "dice_ET": 0.8765361818973312,
+      "hd95_ET_mm": 1.4142135623730951,
+      "mean_dice": 0.9262159575649056,
+      "inference_seconds": 23.91465717400024,
+      "metric_seconds": 6.577915849999954,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_185",
+      "dice_WT": 0.9382603686635945,
+      "hd95_WT_mm": 2.449489742783178,
+      "dice_TC": 0.9415424113755307,
+      "hd95_TC_mm": 1.4142135623730951,
+      "dice_ET": 0.8596560473639695,
+      "hd95_ET_mm": 1.4142135623730951,
+      "mean_dice": 0.9131529424676983,
+      "inference_seconds": 24.21625832699965,
+      "metric_seconds": 7.29554708500018,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_190",
+      "dice_WT": 0.9211010379713572,
+      "hd95_WT_mm": 3.1622776601683795,
+      "dice_TC": 0.8347440726789276,
+      "hd95_TC_mm": 4.123105625617661,
+      "dice_ET": 0.840150724111318,
+      "hd95_ET_mm": 4.0,
+      "mean_dice": 0.8653319449205342,
+      "inference_seconds": 24.14212980299999,
+      "metric_seconds": 7.049740052000288,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_193",
+      "dice_WT": 0.859233523206247,
+      "hd95_WT_mm": 44.645268281585956,
+      "dice_TC": 0.8868364314433891,
+      "hd95_TC_mm": 44.11349000022555,
+      "dice_ET": 0.7624567671316179,
+      "hd95_ET_mm": 42.573126696679466,
+      "mean_dice": 0.8361755739270847,
+      "inference_seconds": 24.46819505700023,
+      "metric_seconds": 7.018249406999985,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_206",
+      "dice_WT": 0.8736302270535636,
+      "hd95_WT_mm": 5.0990195135927845,
+      "dice_TC": 0.8958536801917784,
+      "hd95_TC_mm": 1.7320508075688772,
+      "dice_ET": 0.8803952642863802,
+      "hd95_ET_mm": 2.23606797749979,
+      "mean_dice": 0.8832930571772408,
+      "inference_seconds": 23.78924499200002,
+      "metric_seconds": 6.286420959999759,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_208",
+      "dice_WT": 0.9539951284030858,
+      "hd95_WT_mm": 2.0,
+      "dice_TC": 0.9285140331745394,
+      "hd95_TC_mm": 2.449489742783178,
+      "dice_ET": 0.8370193545367315,
+      "hd95_ET_mm": 2.23606797749979,
+      "mean_dice": 0.9065095053714524,
+      "inference_seconds": 24.175274337000246,
+      "metric_seconds": 7.202646077999816,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_209",
+      "dice_WT": 0.9262079931830459,
+      "hd95_WT_mm": 2.449489742783178,
+      "dice_TC": 0.9463315364464939,
+      "hd95_TC_mm": 1.7320508075688772,
+      "dice_ET": 0.8643248618273478,
+      "hd95_ET_mm": 1.0,
+      "mean_dice": 0.9122881304856293,
+      "inference_seconds": 23.884877766000045,
+      "metric_seconds": 6.759081541999876,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_223",
+      "dice_WT": 0.9591331586706745,
+      "hd95_WT_mm": 1.4142135623730951,
+      "dice_TC": 0.9600589491413276,
+      "hd95_TC_mm": 1.4142135623730951,
+      "dice_ET": 0.9483892977240607,
+      "hd95_ET_mm": 1.4142135623730951,
+      "mean_dice": 0.955860468512021,
+      "inference_seconds": 24.30414220700004,
+      "metric_seconds": 6.542412381000304,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_236",
+      "dice_WT": 0.8816904940252108,
+      "hd95_WT_mm": 4.898979485566356,
+      "dice_TC": 0.6099762914170258,
+      "hd95_TC_mm": 8.246211251235321,
+      "dice_ET": 0.5815691690038581,
+      "hd95_ET_mm": 7.681145747868608,
+      "mean_dice": 0.6910786514820315,
+      "inference_seconds": 24.03902647599989,
+      "metric_seconds": 7.127166474000205,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_238",
+      "dice_WT": 0.863014271155163,
+      "hd95_WT_mm": 11.045361017187261,
+      "dice_TC": 0.9451208168833585,
+      "hd95_TC_mm": 2.23606797749979,
+      "dice_ET": 0.47278729912123124,
+      "hd95_ET_mm": 8.18535277187245,
+      "mean_dice": 0.7603074623865842,
+      "inference_seconds": 24.254478201999973,
+      "metric_seconds": 6.911427798999739,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_240",
+      "dice_WT": 0.9103102019245023,
+      "hd95_WT_mm": 3.3166247903554,
+      "dice_TC": 0.7220522940305871,
+      "hd95_TC_mm": 7.874007874011811,
+      "dice_ET": 0.5893980233602875,
+      "hd95_ET_mm": 5.656854249492381,
+      "mean_dice": 0.7405868397717924,
+      "inference_seconds": 23.90966949299991,
+      "metric_seconds": 7.164562423999996,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_256",
+      "dice_WT": 0.9337093255076776,
+      "hd95_WT_mm": 4.242640687119285,
+      "dice_TC": 0.8447543160690572,
+      "hd95_TC_mm": 8.602325267042627,
+      "dice_ET": 0.82667013934106,
+      "hd95_ET_mm": 4.123105625617661,
+      "mean_dice": 0.8683779269725983,
+      "inference_seconds": 24.156585165999786,
+      "metric_seconds": 7.030850394000026,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_259",
+      "dice_WT": 0.9561063925645347,
+      "hd95_WT_mm": 2.8284271247461903,
+      "dice_TC": 0.26224232054102503,
+      "hd95_TC_mm": 27.367864366808018,
+      "dice_ET": 0.8392462105694387,
+      "hd95_ET_mm": 12.041594578792296,
+      "mean_dice": 0.6858649745583328,
+      "inference_seconds": 23.93492618800019,
+      "metric_seconds": 7.087117106999813,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_277",
+      "dice_WT": 0.40124588774109127,
+      "hd95_WT_mm": 111.79445424527998,
+      "dice_TC": 0.05849116304298694,
+      "hd95_TC_mm": 116.0775602776006,
+      "dice_ET": 0.1984924623115578,
+      "hd95_ET_mm": 108.20582217218248,
+      "mean_dice": 0.21940983769854536,
+      "inference_seconds": 24.407683157000065,
+      "metric_seconds": 6.448719865999919,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_282",
+      "dice_WT": 0.9629384324629869,
+      "hd95_WT_mm": 1.7320508075688772,
+      "dice_TC": 0.7708359522313011,
+      "hd95_TC_mm": 9.219544457292887,
+      "dice_ET": 0.7811300702603767,
+      "hd95_ET_mm": 7.54983443527075,
+      "mean_dice": 0.8383014849848882,
+      "inference_seconds": 23.996318857000006,
+      "metric_seconds": 6.524846293999872,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_287",
+      "dice_WT": 0.9656631701397942,
+      "hd95_WT_mm": 1.4142135623730951,
+      "dice_TC": 0.9005517177430572,
+      "hd95_TC_mm": 3.591406309431314,
+      "dice_ET": 0.9489462853899099,
+      "hd95_ET_mm": 1.4142135623730951,
+      "mean_dice": 0.9383870577575871,
+      "inference_seconds": 24.213019647999772,
+      "metric_seconds": 6.395984920000046,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_300",
+      "dice_WT": 0.9027777006039929,
+      "hd95_WT_mm": 5.0,
+      "dice_TC": 0.49755161461090525,
+      "hd95_TC_mm": 19.1049731745428,
+      "dice_ET": 0.9047844623401232,
+      "hd95_ET_mm": 1.0,
+      "mean_dice": 0.768371259185007,
+      "inference_seconds": 23.99884350100001,
+      "metric_seconds": 6.47993241300037,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_304",
+      "dice_WT": 0.886717924543637,
+      "hd95_WT_mm": 3.3166247903554,
+      "dice_TC": 0.6786883056167768,
+      "hd95_TC_mm": 11.74734012447073,
+      "dice_ET": 1.0,
+      "hd95_ET_mm": 0.0,
+      "mean_dice": 0.8551354100534713,
+      "inference_seconds": 24.18628808099993,
+      "metric_seconds": 4.326800564999758,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_314",
+      "dice_WT": 0.6726171959128,
+      "hd95_WT_mm": 17.944358444926362,
+      "dice_TC": 0.8129906110512545,
+      "hd95_TC_mm": 12.074755694634106,
+      "dice_ET": 0.8386858619416759,
+      "hd95_ET_mm": 9.797958971132712,
+      "mean_dice": 0.7747645563019102,
+      "inference_seconds": 24.0284508259997,
+      "metric_seconds": 6.7620231670002795,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_317",
+      "dice_WT": 0.9450139794967382,
+      "hd95_WT_mm": 1.4142135623730951,
+      "dice_TC": 0.6329670329670329,
+      "hd95_TC_mm": 3.605551275463989,
+      "dice_ET": 0.8274148765161479,
+      "hd95_ET_mm": 2.23606797749979,
+      "mean_dice": 0.801798629659973,
+      "inference_seconds": 24.37218103799978,
+      "metric_seconds": 6.208701442999882,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_320",
+      "dice_WT": 0.8278480237577688,
+      "hd95_WT_mm": 12.68857754044952,
+      "dice_TC": 0.766868810931143,
+      "hd95_TC_mm": 7.9398953300120665,
+      "dice_ET": 0.7328298851601949,
+      "hd95_ET_mm": 7.3484692283495345,
+      "mean_dice": 0.7758489066163688,
+      "inference_seconds": 23.770543223999994,
+      "metric_seconds": 6.542654109000068,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_323",
+      "dice_WT": 0.8984594960618696,
+      "hd95_WT_mm": 5.477225575051661,
+      "dice_TC": 0.868386190463489,
+      "hd95_TC_mm": 6.928203230275509,
+      "dice_ET": 0.0,
+      "hd95_ET_mm": 39.21734310225516,
+      "mean_dice": 0.5889485621751195,
+      "inference_seconds": 24.19404133099988,
+      "metric_seconds": 6.774387724000007,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_328",
+      "dice_WT": 0.9276619654060279,
+      "hd95_WT_mm": 6.0,
+      "dice_TC": 0.638596644994882,
+      "hd95_TC_mm": 15.84297951775486,
+      "dice_ET": 0.41261722080136404,
+      "hd95_ET_mm": 53.75964949997218,
+      "mean_dice": 0.6596252770674246,
+      "inference_seconds": 23.901287002000117,
+      "metric_seconds": 6.950515830999848,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_334",
+      "dice_WT": 0.9660881450344276,
+      "hd95_WT_mm": 1.4142135623730951,
+      "dice_TC": 0.8179238374221897,
+      "hd95_TC_mm": 4.587967698199239,
+      "dice_ET": 0.8395551257253385,
+      "hd95_ET_mm": 4.636495727389635,
+      "mean_dice": 0.8745223693939853,
+      "inference_seconds": 24.25399256799983,
+      "metric_seconds": 6.671362559000045,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_342",
+      "dice_WT": 0.9341416126990966,
+      "hd95_WT_mm": 3.0,
+      "dice_TC": 0.9343701456365964,
+      "hd95_TC_mm": 4.242640687119285,
+      "dice_ET": 0.8822919367383977,
+      "hd95_ET_mm": 1.4142135623730951,
+      "mean_dice": 0.9169345650246968,
+      "inference_seconds": 23.93728446599971,
+      "metric_seconds": 6.822136796999985,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_351",
+      "dice_WT": 0.9525525348140054,
+      "hd95_WT_mm": 1.4142135623730951,
+      "dice_TC": 0.9720927850888422,
+      "hd95_TC_mm": 1.0,
+      "dice_ET": 0.9655001548467018,
+      "hd95_ET_mm": 1.0,
+      "mean_dice": 0.9633818249165165,
+      "inference_seconds": 24.173747351999737,
+      "metric_seconds": 6.758845024000038,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_356",
+      "dice_WT": 0.8356266693671912,
+      "hd95_WT_mm": 11.445523142259598,
+      "dice_TC": 0.9401779289592465,
+      "hd95_TC_mm": 2.449489742783178,
+      "dice_ET": 0.9009576675918286,
+      "hd95_ET_mm": 1.7320508075688772,
+      "mean_dice": 0.892254088639422,
+      "inference_seconds": 23.98654879300011,
+      "metric_seconds": 6.505996148000122,
+      "device": "cuda:0"
+    },
+    {
+      "patient_id": "BraTS20_Training_363",
+      "dice_WT": 0.9654835436059988,
+      "hd95_WT_mm": 1.4142135623730951,
+      "dice_TC": 0.9752788221209384,
+      "hd95_TC_mm": 1.0,
+      "dice_ET": 0.9504938130275058,
+      "hd95_ET_mm": 1.0,
+      "mean_dice": 0.9637520595848142,
+      "inference_seconds": 24.343871765999666,
+      "metric_seconds": 6.871096838000085,
+      "device": "cuda:1"
+    },
+    {
+      "patient_id": "BraTS20_Training_365",
+      "dice_WT": 0.9530927680947113,
+      "hd95_WT_mm": 3.0,
+      "dice_TC": 0.9791558062633728,
+      "hd95_TC_mm": 1.0,
+      "dice_ET": 0.9516579850082582,
+      "hd95_ET_mm": 1.0,
+      "mean_dice": 0.9613021864554474,
+      "inference_seconds": 23.875049247000334,
+      "metric_seconds": 6.140218223999909,
+      "device": "cuda:0"
+    }
+  ],
+  "previews": {},
+  "performance": {
+    "plan": {
+      "batch_size": 2,
+      "window_batch": 1,
+      "devices": [
+        "cuda:0",
+        "cuda:1"
+      ],
+      "benchmark_patients": [
+        "BraTS20_Training_025",
+        "BraTS20_Training_026"
+      ],
+      "reference_seconds": 24.436086347000128,
+      "candidate_seconds": 23.352064724999764,
+      "candidate_labels_equal": true,
+      "sequential_seconds": 48.95101579500033,
+      "paired_seconds": 24.661311243,
+      "paired_labels_equal": true
+    },
+    "wall_seconds": 862.294845593,
+    "inference_seconds_by_device": {
+      "cuda:0": 676.0740455970003,
+      "cuda:1": 655.7111257129977
+    },
+    "inference_patients_per_second": 0.08135203585789602,
+    "metric_seconds_sum": 369.26655175600126,
+    "peak_bytes_by_device": {
+      "cuda:0": 283351040,
+      "cuda:1": 283351040
+    }
+  },
+  "validation_agreement": {
+    "recorded": 0.8298027762608783,
+    "delta": 0.0,
+    "threshold": 0.001
+  },
+  "model_id": "unetpp3d",
+  "checkpoint_sha256": "cb71090fd56b76eec78a0acc6a4e050ce642a9c6a3c0e4dbd58bdeac97a7fb50",
+  "checkpoint_epoch": 20,
+  "parameters": 6555908,
+  "cache_manifests": {
+    "training": "38eb3751bc06a0ab961afd2c30020745251b9ccb4f320490069fc2ad2264c294",
+    "validation": "93b6f97750e32cf9c59b5a8da819c49645d10d6c1f20c373d56315d693dd766a",
+    "testing": "a2ca83e941ea0209cf625a87b2f4367792c1540cd00e29be56cd56d200725e19"
+  },
+  "metrics": {
+    "dice_empty_both": 1,
+    "hd95_empty_both_mm": 0,
+    "hd95_empty_one": null,
+    "hd95_percentile": 95
+  },
+  "provenance": {
+    "experiment": "brats2020-comparison-v1",
+    "model_id": "unetpp3d",
+    "split": "validation",
+    "source_revision": "f6beda20a22e5658cd1f0aaf8007519f3eb3b9e890d18b094a41a23cea744d39",
+    "checkpoint_ref": "viettranxuan/brats2020-comparison-v1-unetpp3d/8",
+    "best_sha256": "cb71090fd56b76eec78a0acc6a4e050ce642a9c6a3c0e4dbd58bdeac97a7fb50",
+    "latest_sha256": "cb71090fd56b76eec78a0acc6a4e050ce642a9c6a3c0e4dbd58bdeac97a7fb50",
+    "checkpoint_compatibility": "ce7404b0a0a127748327a3888edaaf21d89f6b98283f1942347ce5e3fa91100c",
+    "cache_manifests": {
+      "training": "38eb3751bc06a0ab961afd2c30020745251b9ccb4f320490069fc2ad2264c294",
+      "validation": "93b6f97750e32cf9c59b5a8da819c49645d10d6c1f20c373d56315d693dd766a",
+      "testing": "a2ca83e941ea0209cf625a87b2f4367792c1540cd00e29be56cd56d200725e19"
+    },
+    "preview_slices": {},
+    "precision": "FP32",
+    "evaluation_environment": {
+      "nibabel": "5.4.2",
+      "numpy": "2.1.3",
+      "matplotlib": "3.10.0",
+      "scipy": "1.16.3",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "monai": "1.5.2",
+      "einops": "0.8.2",
+      "segmentation_models_pytorch": "0.5.0",
+      "tqdm": "4.67.3",
+      "pandas": "2.3.3",
+      "timm": "1.0.30",
+      "python": "3.13.16",
+      "cuda": "13.0",
+      "gpu_devices": [
+        "Tesla T4",
+        "Tesla T4"
+      ]
+    }
+  },
+  "training": {
+    "experiment": "brats2020-comparison-v1",
+    "model_id": "unetpp3d",
+    "architecture": {
+      "dim": 3,
+      "multiple": 16,
+      "batch_size": 2,
+      "channels": [
+        16,
+        32,
+        64,
+        128,
+        256
+      ],
+      "patch": [
+        64,
+        64,
+        64
+      ]
+    },
+    "settings": {
+      "epochs": 20,
+      "batch_size": 2,
+      "workers": 8,
+      "shape": [
+        176,
+        208
+      ],
+      "learning_rate": 0.0001,
+      "seed": 42,
+      "patch_size": [
+        64,
+        64,
+        64
+      ],
+      "samples_per_epoch": 2064,
+      "prefetch_factor": 2,
+      "persistent_workers": true,
+      "pin_memory": true,
+      "optimizer": "Adam",
+      "weight_decay": 0,
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "amp": true
+    },
+    "status": "completed",
+    "completed_epochs": 20,
+    "cache_manifests": {
+      "training": "38eb3751bc06a0ab961afd2c30020745251b9ccb4f320490069fc2ad2264c294",
+      "validation": "93b6f97750e32cf9c59b5a8da819c49645d10d6c1f20c373d56315d693dd766a",
+      "testing": "a2ca83e941ea0209cf625a87b2f4367792c1540cd00e29be56cd56d200725e19"
+    },
+    "source_revision": "5b57cca7cb08bedf7a0e57244c98a9212008b40379bd17a091319c72635b78b4",
+    "environment": {
+      "nibabel": "5.4.2",
+      "numpy": "2.1.3",
+      "matplotlib": "3.10.0",
+      "scipy": "1.16.3",
+      "torch": "2.11.0+cu130",
+      "torchvision": "0.26.0+cu130",
+      "monai": "1.5.2",
+      "einops": "0.8.2",
+      "segmentation_models_pytorch": "0.5.0",
+      "tqdm": "4.67.3",
+      "pandas": "2.3.3",
+      "timm": "1.0.30",
+      "python": "3.13.16",
+      "cuda": "13.0",
+      "gpu": "Tesla T4",
+      "gpu_device_count": 2,
+      "primary_gpu_device": "cuda:0"
+    },
+    "parameters": 6555908,
+    "best_epoch": 20,
+    "best_validation_mean_dice": 0.8298027762608783,
+    "validation_dice_WT": 0.8849477881334739,
+    "validation_dice_TC": 0.8202321188687302,
+    "validation_dice_ET": 0.7842284217804311,
+    "training_seconds": 2434.109671659995,
+    "validation_seconds": 19825.763963127996,
+    "optimization_steps": 13667,
+    "samples": 27348,
+    "batches": 13674,
+    "peak_gpu_allocated_bytes": 1051714048,
+    "sampling_protocol": "mixed-3d",
+    "patch_transition": {
+      "first_new_epoch": 10,
+      "previous_samples_per_epoch": 516,
+      "new_samples_per_epoch": 2064,
+      "previous_compatibility": "7c9f19d466d812c0a06cd2d887e38f237c4029cd4060e712f771a0d01a2ff595",
+      "optimizer_steps_before_transition": 2322,
+      "execution_strategy": "single_gpu",
+      "global_batch_size": 2
+    },
+    "execution_strategy": "single_gpu",
+    "training_devices": [
+      0
+    ],
+    "validation_devices": [
+      0,
+      1
+    ],
+    "global_batch_size": 2,
+    "per_device_batch_sizes": [
+      2
+    ],
+    "peak_vram_by_gpu": {
+      "0": 1038934528,
+      "1": 488856576
+    },
+    "validation_patients_per_second": 0.08533270570113408,
+    "history": [
+      {
+        "epoch": 1,
+        "training_loss": 0.9189026436602422,
+        "validation_mean_dice": 0.5333074049671239,
+        "validation_dice_WT": 0.6285982823261298,
+        "validation_dice_TC": 0.38584472200394965,
+        "validation_dice_ET": 0.585479210571292,
+        "epoch_seconds": 1310.7802514180003,
+        "optimization_steps": 258,
+        "samples": 516,
+        "batches": 258,
+        "training_batch_seconds": 47.404412137999316,
+        "batches_per_second": 5.442531367100058,
+        "samples_per_second": 10.885062734200115,
+        "validation_seconds": 1263.375839280001,
+        "workers": 8,
+        "gpu": "Tesla T4",
+        "peak_gpu_allocated_bytes": 998752768,
+        "peak_gpu_reserved_bytes": 1430257664
+      },
+      {
+        "epoch": 2,
+        "training_loss": 0.7927796332411063,
+        "validation_mean_dice": 0.6999688827710955,
+        "validation_dice_WT": 0.8149086619366077,
+        "validation_dice_TC": 0.6535812949890514,
+        "validation_dice_ET": 0.6314166913876275,
+        "epoch_seconds": 1311.899629956999,
+        "optimization_steps": 258,
+        "samples": 516,
+        "batches": 258,
+        "training_batch_seconds": 45.995059890003176,
+        "batches_per_second": 5.609298055421712,
+        "samples_per_second": 11.218596110843423,
+        "validation_seconds": 1265.9045700669958,
+        "workers": 8,
+        "gpu": "Tesla T4",
+        "peak_gpu_allocated_bytes": 998752768,
+        "peak_gpu_reserved_bytes": 1430257664
+      },
+      {
+        "epoch": 3,
+        "training_loss": 0.6929163364476936,
+        "validation_mean_dice": 0.7097215341279214,
+        "validation_dice_WT": 0.8284564417064212,
+        "validation_dice_TC": 0.6880353184470148,
+        "validation_dice_ET": 0.6126728422303278,
+        "epoch_seconds": 1310.8717816179997,
+        "optimization_steps": 258,
+        "samples": 516,
+        "batches": 258,
+        "training_batch_seconds": 46.120452290000685,
+        "batches_per_second": 5.594047481965753,
+        "samples_per_second": 11.188094963931507,
+        "validation_seconds": 1264.751329327999,
+        "workers": 8,
+        "gpu": "Tesla T4",
+        "peak_gpu_allocated_bytes": 998752768,
+        "peak_gpu_reserved_bytes": 1430257664
+      },
+      {
+        "epoch": 4,
+        "training_loss": 0.6028437773848689,
+        "validation_mean_dice": 0.7473711581950618,
+        "validation_dice_WT": 0.8599251850995595,
+        "validation_dice_TC": 0.7109412722019051,
+        "validation_dice_ET": 0.6712470172837202,
+        "epoch_seconds": 1310.1789011029978,
+        "optimization_steps": 258,
+        "samples": 516,
+        "batches": 258,
+        "training_batch_seconds": 46.7129093859985,
+        "batches_per_second": 5.523098505128256,
+        "samples_per_second": 11.046197010256511,
+        "validation_seconds": 1263.4659917169993,
+        "workers": 8,
+        "gpu": "Tesla T4",
+        "peak_gpu_allocated_bytes": 998752768,
+        "peak_gpu_reserved_bytes": 1430257664
+      },
+      {
+        "epoch": 5,
+        "training_loss": 0.5368923648845317,
+        "validation_mean_dice": 0.7421204782025931,
+        "validation_dice_WT": 0.8550246861249616,
+        "validation_dice_TC": 0.7205609543534185,
+        "validation_dice_ET": 0.6507757941293996,
+        "epoch_seconds": 1309.269720299002,
+        "optimization_steps": 258,
+        "samples": 516,
+        "batches": 258,
+        "training_batch_seconds": 45.83917104399734,
+        "batches_per_second": 5.628374033037519,
+        "samples_per_second": 11.256748066075039,
+        "validation_seconds": 1263.4305492550047,
+        "workers": 8,
+        "gpu": "Tesla T4",
+        "peak_gpu_allocated_bytes": 998752768,
+        "peak_gpu_reserved_bytes": 1430257664
+      },
+      {
+        "epoch": 6,
+        "training_loss": 0.4852006593646929,
+        "validation_mean_dice": 0.7492169849849037,
+        "validation_dice_WT": 0.840986206184957,
+        "validation_dice_TC": 0.73147821774027,
+        "validation_dice_ET": 0.675186531029484,
+        "epoch_seconds": 1311.0600609389949,
+        "optimization_steps": 258,
+        "samples": 516,
+        "batches": 258,
+        "training_batch_seconds": 46.022994134997134,
+        "batches_per_second": 5.6058934202155655,
+        "samples_per_second": 11.211786840431131,
+        "validation_seconds": 1265.0370668039977,
+        "workers": 8,
+        "gpu": "Tesla T4",
+        "peak_gpu_allocated_bytes": 998752768,
+        "peak_gpu_reserved_bytes": 1430257664
+      },
+      {
+        "epoch": 7,
+        "training_loss": 0.42797675324502843,
+        "validation_mean_dice": 0.7636048905290148,
+        "validation_dice_WT": 0.8374936337315617,
+        "validation_dice_TC": 0.7496663485564349,
+        "validation_dice_ET": 0.7036546892990482,
+        "epoch_seconds": 2133.456301727,
+        "optimization_steps": 258,
+        "samples": 516,
+        "batches": 258,
+        "training_batch_seconds": 57.60292343800006,
+        "batches_per_second": 4.478939341988327,
+        "samples_per_second": 8.957878683976654,
+        "validation_seconds": 2075.853378289,
+        "workers": 8,
+        "gpu": "Tesla T4",
+        "peak_gpu_allocated_bytes": 1051714048,
+        "peak_gpu_reserved_bytes": 1432354816
+      },
+      {
+        "epoch": 8,
+        "training_loss": 0.39990604720836465,
+        "validation_mean_dice": 0.7554251952911655,
+        "validation_dice_WT": 0.8325522659064021,
+        "validation_dice_TC": 0.711105601228468,
+        "validation_dice_ET": 0.7226177187386263,
+        "epoch_seconds": 1317.212960538,
+        "optimization_steps": 258,
+        "samples": 516,
+        "batches": 258,
+        "training_batch_seconds": 47.63365745700003,
+        "batches_per_second": 5.416338231698928,
+        "samples_per_second": 10.832676463397856,
+        "validation_seconds": 1269.579303081,
+        "workers": 8,
+        "gpu": "Tesla T4",
+        "peak_gpu_allocated_bytes": 1051517440,
+        "peak_gpu_reserved_bytes": 1432354816
+      },
+      {
+        "epoch": 9,
+        "training_loss": 0.3791516130977823,
+        "validation_mean_dice": 0.7741946414984042,
+        "validation_dice_WT": 0.8694403268128544,
+        "validation_dice_TC": 0.7558086776403653,
+        "validation_dice_ET": 0.6973349200419924,
+        "epoch_seconds": 1303.244590925,
+        "optimization_steps": 258,
+        "samples": 516,
+        "batches": 258,
+        "training_batch_seconds": 47.037496907999866,
+        "batches_per_second": 5.484985744556506,
+        "samples_per_second": 10.969971489113012,
+        "validation_seconds": 1256.2070940170001,
+        "workers": 8,
+        "gpu": "Tesla T4",
+        "peak_gpu_allocated_bytes": 1051517440,
+        "peak_gpu_reserved_bytes": 1432354816
+      },
+      {
+        "epoch": 10,
+        "training_loss": 0.3550157075415748,
+        "validation_mean_dice": 0.7843673342952178,
+        "validation_dice_WT": 0.8523859404565922,
+        "validation_dice_TC": 0.7752550555907031,
+        "validation_dice_ET": 0.7254610068383579,
+        "epoch_seconds": 1176.9752498399998,
+        "optimization_steps": 1031,
+        "samples": 2064,
+        "batches": 1032,
+        "training_batch_seconds": 192.20285856700002,
+        "batches_per_second": 5.369327010504659,
+        "samples_per_second": 10.738654021009317,
+        "validation_seconds": 984.7723912729999,
+        "workers": 8,
+        "validation_patients_per_second": 0.05585046909053,
+        "execution_strategy": "single_gpu",
+        "training_devices": [
+          0
+        ],
+        "validation_devices": [
+          0,
+          1
+        ],
+        "global_batch_size": 2,
+        "training_gpu_count": 1,
+        "validation_gpu_count": 2,
+        "per_device_batch_sizes": [
+          2
+        ],
+        "cumulative_optimizer_steps": 3353,
+        "peak_vram_by_gpu": {
+          "0": 1039131136,
+          "1": 488856576
+        },
+        "gpu": "Tesla T4",
+        "peak_gpu_allocated_bytes": 1039131136,
+        "peak_gpu_reserved_bytes": 1432354816
+      },
+      {
+        "epoch": 11,
+        "training_loss": 0.3059615890834798,
+        "validation_mean_dice": 0.7942946812328416,
+        "validation_dice_WT": 0.8738551641159155,
+        "validation_dice_TC": 0.7832885506614479,
+        "validation_dice_ET": 0.7257403289211615,
+        "epoch_seconds": 1059.0770167649998,
+        "optimization_steps": 1032,
+        "samples": 2064,
+        "batches": 1032,
+        "training_batch_seconds": 182.49729070400008,
+        "batches_per_second": 5.654878469806127,
+        "samples_per_second": 11.309756939612255,
+        "validation_seconds": 876.5797260609997,
+        "workers": 8,
+        "validation_patients_per_second": 0.0627438650071775,
+        "execution_strategy": "single_gpu",
+        "training_devices": [
+          0
+        ],
+        "validation_devices": [
+          0,
+          1
+        ],
+        "global_batch_size": 2,
+        "training_gpu_count": 1,
+        "validation_gpu_count": 2,
+        "per_device_batch_sizes": [
+          2
+        ],
+        "cumulative_optimizer_steps": 4385,
+        "peak_vram_by_gpu": {
+          "0": 1038934528,
+          "1": 488856576
+        },
+        "gpu": "Tesla T4",
+        "peak_gpu_allocated_bytes": 1038934528,
+        "peak_gpu_reserved_bytes": 1432354816
+      },
+      {
+        "epoch": 12,
+        "training_loss": 0.2818256798886167,
+        "validation_mean_dice": 0.7919844024504323,
+        "validation_dice_WT": 0.8797503009504499,
+        "validation_dice_TC": 0.7676135974640076,
+        "validation_dice_ET": 0.7285893089368395,
+        "epoch_seconds": 823.060636535,
+        "optimization_steps": 1030,
+        "samples": 2064,
+        "batches": 1032,
+        "training_batch_seconds": 181.031534275,
+        "batches_per_second": 5.700664274503232,
+        "samples_per_second": 11.401328549006465,
+        "validation_seconds": 642.02910226,
+        "workers": 8,
+        "validation_patients_per_second": 0.0856658986429043,
+        "execution_strategy": "single_gpu",
+        "training_devices": [
+          0
+        ],
+        "validation_devices": [
+          0,
+          1
+        ],
+        "global_batch_size": 2,
+        "training_gpu_count": 1,
+        "validation_gpu_count": 2,
+        "per_device_batch_sizes": [
+          2
+        ],
+        "cumulative_optimizer_steps": 5415,
+        "peak_vram_by_gpu": {
+          "0": 1038934528,
+          "1": 488856576
+        },
+        "gpu": "Tesla T4",
+        "peak_gpu_allocated_bytes": 1038934528,
+        "peak_gpu_reserved_bytes": 1432354816
+      },
+      {
+        "epoch": 13,
+        "training_loss": 0.2721838029245882,
+        "validation_mean_dice": 0.7975857006834817,
+        "validation_dice_WT": 0.8572671130554247,
+        "validation_dice_TC": 0.7811713614242596,
+        "validation_dice_ET": 0.7543186275707604,
+        "epoch_seconds": 822.3805087770002,
+        "optimization_steps": 1032,
+        "samples": 2064,
+        "batches": 1032,
+        "training_batch_seconds": 181.49177891199997,
+        "batches_per_second": 5.686207971438676,
+        "samples_per_second": 11.372415942877351,
+        "validation_seconds": 640.8887298650002,
+        "workers": 8,
+        "validation_patients_per_second": 0.08581832919980581,
+        "execution_strategy": "single_gpu",
+        "training_devices": [
+          0
+        ],
+        "validation_devices": [
+          0,
+          1
+        ],
+        "global_batch_size": 2,
+        "training_gpu_count": 1,
+        "validation_gpu_count": 2,
+        "per_device_batch_sizes": [
+          2
+        ],
+        "cumulative_optimizer_steps": 6447,
+        "peak_vram_by_gpu": {
+          "0": 1038934528,
+          "1": 488856576
+        },
+        "gpu": "Tesla T4",
+        "peak_gpu_allocated_bytes": 1038934528,
+        "peak_gpu_reserved_bytes": 1432354816
+      },
+      {
+        "epoch": 14,
+        "training_loss": 0.2545351417294826,
+        "validation_mean_dice": 0.7849775999624131,
+        "validation_dice_WT": 0.8582440183798866,
+        "validation_dice_TC": 0.7517707810104227,
+        "validation_dice_ET": 0.7449180004969306,
+        "epoch_seconds": 820.223736936,
+        "optimization_steps": 1031,
+        "samples": 2064,
+        "batches": 1032,
+        "training_batch_seconds": 180.77220899999975,
+        "batches_per_second": 5.708842115216955,
+        "samples_per_second": 11.41768423043391,
+        "validation_seconds": 639.4515279360003,
+        "workers": 8,
+        "validation_patients_per_second": 0.0860112105408945,
+        "execution_strategy": "single_gpu",
+        "training_devices": [
+          0
+        ],
+        "validation_devices": [
+          0,
+          1
+        ],
+        "global_batch_size": 2,
+        "training_gpu_count": 1,
+        "validation_gpu_count": 2,
+        "per_device_batch_sizes": [
+          2
+        ],
+        "cumulative_optimizer_steps": 7478,
+        "peak_vram_by_gpu": {
+          "0": 1038934528,
+          "1": 488856576
+        },
+        "gpu": "Tesla T4",
+        "peak_gpu_allocated_bytes": 1038934528,
+        "peak_gpu_reserved_bytes": 1432354816
+      },
+      {
+        "epoch": 15,
+        "training_loss": 0.24848391116026414,
+        "validation_mean_dice": 0.8146540513243761,
+        "validation_dice_WT": 0.8810168733474916,
+        "validation_dice_TC": 0.7945824705848691,
+        "validation_dice_ET": 0.768362810040768,
+        "epoch_seconds": 822.8231632019997,
+        "optimization_steps": 1032,
+        "samples": 2064,
+        "batches": 1032,
+        "training_batch_seconds": 180.63963315599995,
+        "batches_per_second": 5.713031974045072,
+        "samples_per_second": 11.426063948090144,
+        "validation_seconds": 642.1835300459998,
+        "workers": 8,
+        "validation_patients_per_second": 0.08564529830913031,
+        "execution_strategy": "single_gpu",
+        "training_devices": [
+          0
+        ],
+        "validation_devices": [
+          0,
+          1
+        ],
+        "global_batch_size": 2,
+        "training_gpu_count": 1,
+        "validation_gpu_count": 2,
+        "per_device_batch_sizes": [
+          2
+        ],
+        "cumulative_optimizer_steps": 8510,
+        "peak_vram_by_gpu": {
+          "0": 1038934528,
+          "1": 488856576
+        },
+        "gpu": "Tesla T4",
+        "peak_gpu_allocated_bytes": 1038934528,
+        "peak_gpu_reserved_bytes": 1432354816
+      },
+      {
+        "epoch": 16,
+        "training_loss": 0.2471758697557357,
+        "validation_mean_dice": 0.826348738630808,
+        "validation_dice_WT": 0.8736385437558875,
+        "validation_dice_TC": 0.8151103325601831,
+        "validation_dice_ET": 0.7902973395763542,
+        "epoch_seconds": 824.3762136189998,
+        "optimization_steps": 1032,
+        "samples": 2064,
+        "batches": 1032,
+        "training_batch_seconds": 181.64333821799937,
+        "batches_per_second": 5.681463521450175,
+        "samples_per_second": 11.36292704290035,
+        "validation_seconds": 642.7328754010005,
+        "workers": 8,
+        "validation_patients_per_second": 0.08557209706394052,
+        "execution_strategy": "single_gpu",
+        "training_devices": [
+          0
+        ],
+        "validation_devices": [
+          0,
+          1
+        ],
+        "global_batch_size": 2,
+        "training_gpu_count": 1,
+        "validation_gpu_count": 2,
+        "per_device_batch_sizes": [
+          2
+        ],
+        "cumulative_optimizer_steps": 9542,
+        "peak_vram_by_gpu": {
+          "0": 1038934528,
+          "1": 488856576
+        },
+        "gpu": "Tesla T4",
+        "peak_gpu_allocated_bytes": 1038934528,
+        "peak_gpu_reserved_bytes": 1432354816
+      },
+      {
+        "epoch": 17,
+        "training_loss": 0.23513732558520611,
+        "validation_mean_dice": 0.8133560988222454,
+        "validation_dice_WT": 0.8782225168242224,
+        "validation_dice_TC": 0.7893086932175504,
+        "validation_dice_ET": 0.7725370864249625,
+        "epoch_seconds": 822.6464611279998,
+        "optimization_steps": 1031,
+        "samples": 2064,
+        "batches": 1032,
+        "training_batch_seconds": 180.95320339599948,
+        "batches_per_second": 5.703131973527778,
+        "samples_per_second": 11.406263947055557,
+        "validation_seconds": 641.6932577320003,
+        "workers": 8,
+        "validation_patients_per_second": 0.08571073380822469,
+        "execution_strategy": "single_gpu",
+        "training_devices": [
+          0
+        ],
+        "validation_devices": [
+          0,
+          1
+        ],
+        "global_batch_size": 2,
+        "training_gpu_count": 1,
+        "validation_gpu_count": 2,
+        "per_device_batch_sizes": [
+          2
+        ],
+        "cumulative_optimizer_steps": 10573,
+        "peak_vram_by_gpu": {
+          "0": 1038934528,
+          "1": 488856576
+        },
+        "gpu": "Tesla T4",
+        "peak_gpu_allocated_bytes": 1038934528,
+        "peak_gpu_reserved_bytes": 1432354816
+      },
+      {
+        "epoch": 18,
+        "training_loss": 0.23576557014657315,
+        "validation_mean_dice": 0.8228597273434963,
+        "validation_dice_WT": 0.8806769612399084,
+        "validation_dice_TC": 0.8166748102957965,
+        "validation_dice_ET": 0.7712274104947839,
+        "epoch_seconds": 820.562720734999,
+        "optimization_steps": 1032,
+        "samples": 2064,
+        "batches": 1032,
+        "training_batch_seconds": 180.42489936099992,
+        "batches_per_second": 5.719831373912208,
+        "samples_per_second": 11.439662747824416,
+        "validation_seconds": 640.137821373999,
+        "workers": 8,
+        "validation_patients_per_second": 0.0859189976963826,
+        "execution_strategy": "single_gpu",
+        "training_devices": [
+          0
+        ],
+        "validation_devices": [
+          0,
+          1
+        ],
+        "global_batch_size": 2,
+        "training_gpu_count": 1,
+        "validation_gpu_count": 2,
+        "per_device_batch_sizes": [
+          2
+        ],
+        "cumulative_optimizer_steps": 11605,
+        "peak_vram_by_gpu": {
+          "0": 1038934528,
+          "1": 488856576
+        },
+        "gpu": "Tesla T4",
+        "peak_gpu_allocated_bytes": 1038934528,
+        "peak_gpu_reserved_bytes": 1432354816
+      },
+      {
+        "epoch": 19,
+        "training_loss": 0.2341216447322752,
+        "validation_mean_dice": 0.8198335641983068,
+        "validation_dice_WT": 0.8789611629613329,
+        "validation_dice_TC": 0.8044944450920364,
+        "validation_dice_ET": 0.7760450845415504,
+        "epoch_seconds": 824.5738213559998,
+        "optimization_steps": 1031,
+        "samples": 2064,
+        "batches": 1032,
+        "training_batch_seconds": 181.41993261800053,
+        "batches_per_second": 5.688459835187948,
+        "samples_per_second": 11.376919670375896,
+        "validation_seconds": 643.1538887379993,
+        "workers": 8,
+        "validation_patients_per_second": 0.08551608093036855,
+        "execution_strategy": "single_gpu",
+        "training_devices": [
+          0
+        ],
+        "validation_devices": [
+          0,
+          1
+        ],
+        "global_batch_size": 2,
+        "training_gpu_count": 1,
+        "validation_gpu_count": 2,
+        "per_device_batch_sizes": [
+          2
+        ],
+        "cumulative_optimizer_steps": 12636,
+        "peak_vram_by_gpu": {
+          "0": 1038934528,
+          "1": 488856576
+        },
+        "gpu": "Tesla T4",
+        "peak_gpu_allocated_bytes": 1038934528,
+        "peak_gpu_reserved_bytes": 1432354816
+      },
+      {
+        "epoch": 20,
+        "training_loss": 0.2265950922652097,
+        "validation_mean_dice": 0.8298027762608783,
+        "validation_dice_WT": 0.8849477881334739,
+        "validation_dice_TC": 0.8202321188687302,
+        "validation_dice_ET": 0.7842284217804311,
+        "epoch_seconds": 825.1999073709994,
+        "optimization_steps": 1031,
+        "samples": 2064,
+        "batches": 1032,
+        "training_batch_seconds": 180.66391676700005,
+        "batches_per_second": 5.712264067267828,
+        "samples_per_second": 11.424528134535656,
+        "validation_seconds": 644.5359906039994,
+        "workers": 8,
+        "validation_patients_per_second": 0.08533270570113408,
+        "execution_strategy": "single_gpu",
+        "training_devices": [
+          0
+        ],
+        "validation_devices": [
+          0,
+          1
+        ],
+        "global_batch_size": 2,
+        "training_gpu_count": 1,
+        "validation_gpu_count": 2,
+        "per_device_batch_sizes": [
+          2
+        ],
+        "cumulative_optimizer_steps": 13667,
+        "peak_vram_by_gpu": {
+          "0": 1038934528,
+          "1": 488856576
+        },
+        "gpu": "Tesla T4",
+        "peak_gpu_allocated_bytes": 1038934528,
+        "peak_gpu_reserved_bytes": 1432354816
+      }
+    ],
+    "io_history": [
+      {
+        "epoch": 1,
+        "serialization_seconds": 0.6517637129945797,
+        "persistence_seconds": null
+      },
+      {
+        "epoch": 2,
+        "serialization_seconds": 0.6563051749981241,
+        "persistence_seconds": null
+      },
+      {
+        "epoch": 3,
+        "serialization_seconds": 0.6558216770063154,
+        "persistence_seconds": 31.46656103299756
+      },
+      {
+        "epoch": 4,
+        "serialization_seconds": 0.6498571260017343,
+        "persistence_seconds": null
+      },
+      {
+        "epoch": 5,
+        "serialization_seconds": 0.8527311399957398,
+        "persistence_seconds": null
+      },
+      {
+        "epoch": 6,
+        "serialization_seconds": 0.6497139639977831,
+        "persistence_seconds": null
+      },
+      {
+        "epoch": 7,
+        "serialization_seconds": 0.6559127289997377,
+        "persistence_seconds": null
+      },
+      {
+        "epoch": 8,
+        "serialization_seconds": 0.8473818300003586,
+        "persistence_seconds": null
+      },
+      {
+        "epoch": 9,
+        "serialization_seconds": 0.6563735189993167,
+        "persistence_seconds": null
+      },
+      {
+        "epoch": 10,
+        "serialization_seconds": 0.659070045000135,
+        "persistence_seconds": null
+      },
+      {
+        "epoch": 11,
+        "serialization_seconds": 0.6507091549997313,
+        "persistence_seconds": null
+      },
+      {
+        "epoch": 12,
+        "serialization_seconds": 0.8560717959999238,
+        "persistence_seconds": 67.09723697499976
+      },
+      {
+        "epoch": 13,
+        "serialization_seconds": 0.6416816310002105,
+        "persistence_seconds": null
+      },
+      {
+        "epoch": 14,
+        "serialization_seconds": 0.9956354799996916,
+        "persistence_seconds": null
+      },
+      {
+        "epoch": 15,
+        "serialization_seconds": 0.6356535539998731,
+        "persistence_seconds": 56.16385786199953
+      },
+      {
+        "epoch": 16,
+        "serialization_seconds": 0.6440673369997967,
+        "persistence_seconds": null
+      },
+      {
+        "epoch": 17,
+        "serialization_seconds": 0.8502397900001597,
+        "persistence_seconds": null
+      },
+      {
+        "epoch": 18,
+        "serialization_seconds": 0.8837034810003388,
+        "persistence_seconds": 64.20198800000071
+      },
+      {
+        "epoch": 19,
+        "serialization_seconds": 0.8621874560012657,
+        "persistence_seconds": null
+      },
+      {
+        "epoch": 20,
+        "serialization_seconds": 0.6517636429998674,
+        "persistence_seconds": null
+      }
+    ]
+  }
+}

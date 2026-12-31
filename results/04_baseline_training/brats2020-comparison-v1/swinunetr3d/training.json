@@ -1,0 +1,1006 @@
+{
+  "experiment": "brats2020-comparison-v1",
+  "model_id": "swinunetr3d",
+  "architecture": {
+    "dim": 3,
+    "multiple": 32,
+    "batch_size": 1,
+    "width": 24,
+    "patch": [
+      64,
+      64,
+      64
+    ]
+  },
+  "settings": {
+    "epochs": 20,
+    "batch_size": 1,
+    "workers": 8,
+    "shape": [
+      176,
+      208
+    ],
+    "learning_rate": 0.0001,
+    "seed": 42,
+    "patch_size": [
+      64,
+      64,
+      64
+    ],
+    "samples_per_epoch": 2064,
+    "prefetch_factor": 2,
+    "persistent_workers": true,
+    "pin_memory": true,
+    "optimizer": "Adam",
+    "weight_decay": 0,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "amp": true
+  },
+  "status": "completed",
+  "completed_epochs": 20,
+  "cache_manifests": {
+    "training": "38eb3751bc06a0ab961afd2c30020745251b9ccb4f320490069fc2ad2264c294",
+    "validation": "93b6f97750e32cf9c59b5a8da819c49645d10d6c1f20c373d56315d693dd766a",
+    "testing": "a2ca83e941ea0209cf625a87b2f4367792c1540cd00e29be56cd56d200725e19"
+  },
+  "source_revision": "5b57cca7cb08bedf7a0e57244c98a9212008b40379bd17a091319c72635b78b4",
+  "environment": {
+    "nibabel": "5.4.2",
+    "numpy": "2.1.3",
+    "matplotlib": "3.10.0",
+    "scipy": "1.16.3",
+    "torch": "2.11.0+cu130",
+    "torchvision": "0.26.0+cu130",
+    "monai": "1.5.2",
+    "einops": "0.8.2",
+    "segmentation_models_pytorch": "0.5.0",
+    "tqdm": "4.67.3",
+    "pandas": "2.3.3",
+    "timm": "1.0.30",
+    "python": "3.13.16",
+    "cuda": "13.0",
+    "gpu": "Tesla T4",
+    "gpu_device_count": 2,
+    "primary_gpu_device": "cuda:0"
+  },
+  "parameters": 15705646,
+  "best_epoch": 16,
+  "best_validation_mean_dice": 0.8402805118457176,
+  "validation_dice_WT": 0.8960067297710224,
+  "validation_dice_TC": 0.8354256777513209,
+  "validation_dice_ET": 0.7894091280148084,
+  "training_seconds": 6795.956713201989,
+  "validation_seconds": 10217.655638449012,
+  "optimization_steps": 41265,
+  "samples": 41280,
+  "batches": 41280,
+  "peak_gpu_allocated_bytes": 1256077312,
+  "sampling_protocol": "patient-3d",
+  "patch_transition": null,
+  "execution_strategy": "single_gpu",
+  "training_devices": [
+    0
+  ],
+  "validation_devices": [
+    0,
+    1
+  ],
+  "global_batch_size": 1,
+  "per_device_batch_sizes": [
+    1
+  ],
+  "peak_vram_by_gpu": {
+    "0": 1254953472,
+    "1": 969141760
+  },
+  "validation_patients_per_second": 0.10741602596660924,
+  "history": [
+    {
+      "epoch": 1,
+      "training_loss": 0.5857838230611857,
+      "validation_mean_dice": 0.7000239561679166,
+      "validation_dice_WT": 0.786352365941946,
+      "validation_dice_TC": 0.6336321459547529,
+      "validation_dice_ET": 0.6800873566070506,
+      "epoch_seconds": 849.7562521649998,
+      "optimization_steps": 2064,
+      "samples": 2064,
+      "batches": 2064,
+      "training_batch_seconds": 340.8431771300002,
+      "batches_per_second": 6.05557082696942,
+      "samples_per_second": 6.05557082696942,
+      "validation_seconds": 508.91307503499957,
+      "workers": 8,
+      "validation_patients_per_second": 0.10807346617340785,
+      "execution_strategy": "single_gpu",
+      "training_devices": [
+        0
+      ],
+      "validation_devices": [
+        0,
+        1
+      ],
+      "global_batch_size": 1,
+      "training_gpu_count": 1,
+      "validation_gpu_count": 2,
+      "per_device_batch_sizes": [
+        1
+      ],
+      "cumulative_optimizer_steps": 2064,
+      "peak_vram_by_gpu": {
+        "0": 1256077312,
+        "1": 969141760
+      },
+      "gpu": "Tesla T4",
+      "peak_gpu_allocated_bytes": 1256077312,
+      "peak_gpu_reserved_bytes": 2141192192
+    },
+    {
+      "epoch": 2,
+      "training_loss": 0.3910827050887972,
+      "validation_mean_dice": 0.7461787985286044,
+      "validation_dice_WT": 0.8010300401669116,
+      "validation_dice_TC": 0.7219254640041656,
+      "validation_dice_ET": 0.7155808914147357,
+      "epoch_seconds": 852.1397390379989,
+      "optimization_steps": 2063,
+      "samples": 2064,
+      "batches": 2064,
+      "training_batch_seconds": 339.45694419999927,
+      "batches_per_second": 6.080299829671313,
+      "samples_per_second": 6.080299829671313,
+      "validation_seconds": 512.6827948379996,
+      "workers": 8,
+      "validation_patients_per_second": 0.10727880973142313,
+      "execution_strategy": "single_gpu",
+      "training_devices": [
+        0
+      ],
+      "validation_devices": [
+        0,
+        1
+      ],
+      "global_batch_size": 1,
+      "training_gpu_count": 1,
+      "validation_gpu_count": 2,
+      "per_device_batch_sizes": [
+        1
+      ],
+      "cumulative_optimizer_steps": 4127,
+      "peak_vram_by_gpu": {
+        "0": 1254953472,
+        "1": 969141760
+      },
+      "gpu": "Tesla T4",
+      "peak_gpu_allocated_bytes": 1254953472,
+      "peak_gpu_reserved_bytes": 2143289344
+    },
+    {
+      "epoch": 3,
+      "training_loss": 0.3596667032400074,
+      "validation_mean_dice": 0.7879492216587269,
+      "validation_dice_WT": 0.8584207390741778,
+      "validation_dice_TC": 0.76791727694545,
+      "validation_dice_ET": 0.737509648956553,
+      "epoch_seconds": 849.480864748999,
+      "optimization_steps": 2063,
+      "samples": 2064,
+      "batches": 2064,
+      "training_batch_seconds": 339.21463693699843,
+      "batches_per_second": 6.084643099829864,
+      "samples_per_second": 6.084643099829864,
+      "validation_seconds": 510.2662278120006,
+      "workers": 8,
+      "validation_patients_per_second": 0.10778687085727309,
+      "execution_strategy": "single_gpu",
+      "training_devices": [
+        0
+      ],
+      "validation_devices": [
+        0,
+        1
+      ],
+      "global_batch_size": 1,
+      "training_gpu_count": 1,
+      "validation_gpu_count": 2,
+      "per_device_batch_sizes": [
+        1
+      ],
+      "cumulative_optimizer_steps": 6190,
+      "peak_vram_by_gpu": {
+        "0": 1254953472,
+        "1": 969141760
+      },
+      "gpu": "Tesla T4",
+      "peak_gpu_allocated_bytes": 1254953472,
+      "peak_gpu_reserved_bytes": 2143289344
+    },
+    {
+      "epoch": 4,
+      "training_loss": 0.33836862850616606,
+      "validation_mean_dice": 0.8105300574401336,
+      "validation_dice_WT": 0.8761558217772466,
+      "validation_dice_TC": 0.8010117538962122,
+      "validation_dice_ET": 0.754422596646943,
+      "epoch_seconds": 851.0224582640003,
+      "optimization_steps": 2063,
+      "samples": 2064,
+      "batches": 2064,
+      "training_batch_seconds": 339.51016617300047,
+      "batches_per_second": 6.079346675434367,
+      "samples_per_second": 6.079346675434367,
+      "validation_seconds": 511.51229209099984,
+      "workers": 8,
+      "validation_patients_per_second": 0.1075242977547357,
+      "execution_strategy": "single_gpu",
+      "training_devices": [
+        0
+      ],
+      "validation_devices": [
+        0,
+        1
+      ],
+      "global_batch_size": 1,
+      "training_gpu_count": 1,
+      "validation_gpu_count": 2,
+      "per_device_batch_sizes": [
+        1
+      ],
+      "cumulative_optimizer_steps": 8253,
+      "peak_vram_by_gpu": {
+        "0": 1254953472,
+        "1": 969141760
+      },
+      "gpu": "Tesla T4",
+      "peak_gpu_allocated_bytes": 1254953472,
+      "peak_gpu_reserved_bytes": 2143289344
+    },
+    {
+      "epoch": 5,
+      "training_loss": 0.3320267900676546,
+      "validation_mean_dice": 0.8159168340287725,
+      "validation_dice_WT": 0.8794894364571135,
+      "validation_dice_TC": 0.8063407023612083,
+      "validation_dice_ET": 0.7619203632679955,
+      "epoch_seconds": 849.2975257300004,
+      "optimization_steps": 2064,
+      "samples": 2064,
+      "batches": 2064,
+      "training_batch_seconds": 340.23054017600043,
+      "batches_per_second": 6.066474805384307,
+      "samples_per_second": 6.066474805384307,
+      "validation_seconds": 509.066985554,
+      "workers": 8,
+      "validation_patients_per_second": 0.10804079141008409,
+      "execution_strategy": "single_gpu",
+      "training_devices": [
+        0
+      ],
+      "validation_devices": [
+        0,
+        1
+      ],
+      "global_batch_size": 1,
+      "training_gpu_count": 1,
+      "validation_gpu_count": 2,
+      "per_device_batch_sizes": [
+        1
+      ],
+      "cumulative_optimizer_steps": 10317,
+      "peak_vram_by_gpu": {
+        "0": 1254953472,
+        "1": 969141760
+      },
+      "gpu": "Tesla T4",
+      "peak_gpu_allocated_bytes": 1254953472,
+      "peak_gpu_reserved_bytes": 2143289344
+    },
+    {
+      "epoch": 6,
+      "training_loss": 0.3250872554336927,
+      "validation_mean_dice": 0.7986141816130938,
+      "validation_dice_WT": 0.8713049514812583,
+      "validation_dice_TC": 0.792654526965526,
+      "validation_dice_ET": 0.7318830663924978,
+      "epoch_seconds": 848.9844608040003,
+      "optimization_steps": 2063,
+      "samples": 2064,
+      "batches": 2064,
+      "training_batch_seconds": 339.8910227159995,
+      "batches_per_second": 6.072534612732631,
+      "samples_per_second": 6.072534612732631,
+      "validation_seconds": 509.09343808800077,
+      "workers": 8,
+      "validation_patients_per_second": 0.10803517760229474,
+      "execution_strategy": "single_gpu",
+      "training_devices": [
+        0
+      ],
+      "validation_devices": [
+        0,
+        1
+      ],
+      "global_batch_size": 1,
+      "training_gpu_count": 1,
+      "validation_gpu_count": 2,
+      "per_device_batch_sizes": [
+        1
+      ],
+      "cumulative_optimizer_steps": 12380,
+      "peak_vram_by_gpu": {
+        "0": 1254953472,
+        "1": 969141760
+      },
+      "gpu": "Tesla T4",
+      "peak_gpu_allocated_bytes": 1254953472,
+      "peak_gpu_reserved_bytes": 2143289344
+    },
+    {
+      "epoch": 7,
+      "training_loss": 0.3137406209996331,
+      "validation_mean_dice": 0.7582580620402669,
+      "validation_dice_WT": 0.8229471533662964,
+      "validation_dice_TC": 0.7323731797832532,
+      "validation_dice_ET": 0.7194538529712506,
+      "epoch_seconds": 849.078936842001,
+      "optimization_steps": 2063,
+      "samples": 2064,
+      "batches": 2064,
+      "training_batch_seconds": 338.4868396009988,
+      "batches_per_second": 6.0977259926353415,
+      "samples_per_second": 6.0977259926353415,
+      "validation_seconds": 510.5920972410022,
+      "workers": 8,
+      "validation_patients_per_second": 0.10771807925973384,
+      "execution_strategy": "single_gpu",
+      "training_devices": [
+        0
+      ],
+      "validation_devices": [
+        0,
+        1
+      ],
+      "global_batch_size": 1,
+      "training_gpu_count": 1,
+      "validation_gpu_count": 2,
+      "per_device_batch_sizes": [
+        1
+      ],
+      "cumulative_optimizer_steps": 14443,
+      "peak_vram_by_gpu": {
+        "0": 1254953472,
+        "1": 969141760
+      },
+      "gpu": "Tesla T4",
+      "peak_gpu_allocated_bytes": 1254953472,
+      "peak_gpu_reserved_bytes": 2143289344
+    },
+    {
+      "epoch": 8,
+      "training_loss": 0.312099243396922,
+      "validation_mean_dice": 0.8136463212107535,
+      "validation_dice_WT": 0.885283706932771,
+      "validation_dice_TC": 0.7999323937696531,
+      "validation_dice_ET": 0.7557228629298357,
+      "epoch_seconds": 847.5594645639976,
+      "optimization_steps": 2063,
+      "samples": 2064,
+      "batches": 2064,
+      "training_batch_seconds": 337.86411278599917,
+      "batches_per_second": 6.108964882302619,
+      "samples_per_second": 6.108964882302619,
+      "validation_seconds": 509.69535177799844,
+      "workers": 8,
+      "validation_patients_per_second": 0.10790759579843226,
+      "execution_strategy": "single_gpu",
+      "training_devices": [
+        0
+      ],
+      "validation_devices": [
+        0,
+        1
+      ],
+      "global_batch_size": 1,
+      "training_gpu_count": 1,
+      "validation_gpu_count": 2,
+      "per_device_batch_sizes": [
+        1
+      ],
+      "cumulative_optimizer_steps": 16506,
+      "peak_vram_by_gpu": {
+        "0": 1254953472,
+        "1": 969141760
+      },
+      "gpu": "Tesla T4",
+      "peak_gpu_allocated_bytes": 1254953472,
+      "peak_gpu_reserved_bytes": 2143289344
+    },
+    {
+      "epoch": 9,
+      "training_loss": 0.30978336642756193,
+      "validation_mean_dice": 0.8198531875641514,
+      "validation_dice_WT": 0.885127874149312,
+      "validation_dice_TC": 0.8199922862680609,
+      "validation_dice_ET": 0.7544394022750817,
+      "epoch_seconds": 852.2184813599997,
+      "optimization_steps": 2063,
+      "samples": 2064,
+      "batches": 2064,
+      "training_batch_seconds": 339.7960778550005,
+      "batches_per_second": 6.074231383214378,
+      "samples_per_second": 6.074231383214378,
+      "validation_seconds": 512.4224035049992,
+      "workers": 8,
+      "validation_patients_per_second": 0.1073333242727031,
+      "execution_strategy": "single_gpu",
+      "training_devices": [
+        0
+      ],
+      "validation_devices": [
+        0,
+        1
+      ],
+      "global_batch_size": 1,
+      "training_gpu_count": 1,
+      "validation_gpu_count": 2,
+      "per_device_batch_sizes": [
+        1
+      ],
+      "cumulative_optimizer_steps": 18569,
+      "peak_vram_by_gpu": {
+        "0": 1254953472,
+        "1": 969141760
+      },
+      "gpu": "Tesla T4",
+      "peak_gpu_allocated_bytes": 1254953472,
+      "peak_gpu_reserved_bytes": 2143289344
+    },
+    {
+      "epoch": 10,
+      "training_loss": 0.30516634852257235,
+      "validation_mean_dice": 0.8246070902257833,
+      "validation_dice_WT": 0.8777216768688051,
+      "validation_dice_TC": 0.8295510219003522,
+      "validation_dice_ET": 0.7665485719081927,
+      "epoch_seconds": 856.3843106440036,
+      "optimization_steps": 2064,
+      "samples": 2064,
+      "batches": 2064,
+      "training_batch_seconds": 343.12754694400064,
+      "batches_per_second": 6.015255896481114,
+      "samples_per_second": 6.015255896481114,
+      "validation_seconds": 513.2567637000029,
+      "workers": 8,
+      "validation_patients_per_second": 0.10715884112955858,
+      "execution_strategy": "single_gpu",
+      "training_devices": [
+        0
+      ],
+      "validation_devices": [
+        0,
+        1
+      ],
+      "global_batch_size": 1,
+      "training_gpu_count": 1,
+      "validation_gpu_count": 2,
+      "per_device_batch_sizes": [
+        1
+      ],
+      "cumulative_optimizer_steps": 20633,
+      "peak_vram_by_gpu": {
+        "0": 1254953472,
+        "1": 969141760
+      },
+      "gpu": "Tesla T4",
+      "peak_gpu_allocated_bytes": 1254953472,
+      "peak_gpu_reserved_bytes": 2143289344
+    },
+    {
+      "epoch": 11,
+      "training_loss": 0.30200078311311296,
+      "validation_mean_dice": 0.8304212133574382,
+      "validation_dice_WT": 0.889971838243583,
+      "validation_dice_TC": 0.8251254528936662,
+      "validation_dice_ET": 0.7761663489350653,
+      "epoch_seconds": 854.5739538890011,
+      "optimization_steps": 2063,
+      "samples": 2064,
+      "batches": 2064,
+      "training_batch_seconds": 342.8764178860001,
+      "batches_per_second": 6.0196615816438,
+      "samples_per_second": 6.0196615816438,
+      "validation_seconds": 511.697536003001,
+      "workers": 8,
+      "validation_patients_per_second": 0.10748537198286887,
+      "execution_strategy": "single_gpu",
+      "training_devices": [
+        0
+      ],
+      "validation_devices": [
+        0,
+        1
+      ],
+      "global_batch_size": 1,
+      "training_gpu_count": 1,
+      "validation_gpu_count": 2,
+      "per_device_batch_sizes": [
+        1
+      ],
+      "cumulative_optimizer_steps": 22696,
+      "peak_vram_by_gpu": {
+        "0": 1254953472,
+        "1": 969141760
+      },
+      "gpu": "Tesla T4",
+      "peak_gpu_allocated_bytes": 1254953472,
+      "peak_gpu_reserved_bytes": 2143289344
+    },
+    {
+      "epoch": 12,
+      "training_loss": 0.3033188855358537,
+      "validation_mean_dice": 0.8208101518576404,
+      "validation_dice_WT": 0.8916763959538434,
+      "validation_dice_TC": 0.8030803667662102,
+      "validation_dice_ET": 0.767673692852867,
+      "epoch_seconds": 849.5494789999975,
+      "optimization_steps": 2064,
+      "samples": 2064,
+      "batches": 2064,
+      "training_batch_seconds": 340.1764100839973,
+      "batches_per_second": 6.0674401246410685,
+      "samples_per_second": 6.0674401246410685,
+      "validation_seconds": 509.3730689160002,
+      "workers": 8,
+      "validation_patients_per_second": 0.107975869468415,
+      "execution_strategy": "single_gpu",
+      "training_devices": [
+        0
+      ],
+      "validation_devices": [
+        0,
+        1
+      ],
+      "global_batch_size": 1,
+      "training_gpu_count": 1,
+      "validation_gpu_count": 2,
+      "per_device_batch_sizes": [
+        1
+      ],
+      "cumulative_optimizer_steps": 24760,
+      "peak_vram_by_gpu": {
+        "0": 1254953472,
+        "1": 969141760
+      },
+      "gpu": "Tesla T4",
+      "peak_gpu_allocated_bytes": 1254953472,
+      "peak_gpu_reserved_bytes": 2143289344
+    },
+    {
+      "epoch": 13,
+      "training_loss": 0.3038361115027364,
+      "validation_mean_dice": 0.8295749026696091,
+      "validation_dice_WT": 0.8882694198944284,
+      "validation_dice_TC": 0.8209814817706147,
+      "validation_dice_ET": 0.7794738063437843,
+      "epoch_seconds": 851.5881547399986,
+      "optimization_steps": 2063,
+      "samples": 2064,
+      "batches": 2064,
+      "training_batch_seconds": 339.5370320439979,
+      "batches_per_second": 6.078865647068926,
+      "samples_per_second": 6.078865647068926,
+      "validation_seconds": 512.0511226960007,
+      "workers": 8,
+      "validation_patients_per_second": 0.10741115010239498,
+      "execution_strategy": "single_gpu",
+      "training_devices": [
+        0
+      ],
+      "validation_devices": [
+        0,
+        1
+      ],
+      "global_batch_size": 1,
+      "training_gpu_count": 1,
+      "validation_gpu_count": 2,
+      "per_device_batch_sizes": [
+        1
+      ],
+      "cumulative_optimizer_steps": 26823,
+      "peak_vram_by_gpu": {
+        "0": 1254953472,
+        "1": 969141760
+      },
+      "gpu": "Tesla T4",
+      "peak_gpu_allocated_bytes": 1254953472,
+      "peak_gpu_reserved_bytes": 2143289344
+    },
+    {
+      "epoch": 14,
+      "training_loss": 0.2963958696783484,
+      "validation_mean_dice": 0.8255495202769734,
+      "validation_dice_WT": 0.8918022766240126,
+      "validation_dice_TC": 0.8162118314114928,
+      "validation_dice_ET": 0.7686344527954148,
+      "epoch_seconds": 850.8133967279973,
+      "optimization_steps": 2063,
+      "samples": 2064,
+      "batches": 2064,
+      "training_batch_seconds": 339.8779179939993,
+      "batches_per_second": 6.072768752327243,
+      "samples_per_second": 6.072768752327243,
+      "validation_seconds": 510.935478733998,
+      "workers": 8,
+      "validation_patients_per_second": 0.10764568578459192,
+      "execution_strategy": "single_gpu",
+      "training_devices": [
+        0
+      ],
+      "validation_devices": [
+        0,
+        1
+      ],
+      "global_batch_size": 1,
+      "training_gpu_count": 1,
+      "validation_gpu_count": 2,
+      "per_device_batch_sizes": [
+        1
+      ],
+      "cumulative_optimizer_steps": 28886,
+      "peak_vram_by_gpu": {
+        "0": 1254953472,
+        "1": 969141760
+      },
+      "gpu": "Tesla T4",
+      "peak_gpu_allocated_bytes": 1254953472,
+      "peak_gpu_reserved_bytes": 2143289344
+    },
+    {
+      "epoch": 15,
+      "training_loss": 0.2971257752515087,
+      "validation_mean_dice": 0.8377106602377988,
+      "validation_dice_WT": 0.8942501446478817,
+      "validation_dice_TC": 0.8383599987068423,
+      "validation_dice_ET": 0.7805218373586731,
+      "epoch_seconds": 847.7440653280028,
+      "optimization_steps": 2063,
+      "samples": 2064,
+      "batches": 2064,
+      "training_batch_seconds": 338.8010730310016,
+      "batches_per_second": 6.092070433942032,
+      "samples_per_second": 6.092070433942032,
+      "validation_seconds": 508.9429922970012,
+      "workers": 8,
+      "validation_patients_per_second": 0.10806711327681262,
+      "execution_strategy": "single_gpu",
+      "training_devices": [
+        0
+      ],
+      "validation_devices": [
+        0,
+        1
+      ],
+      "global_batch_size": 1,
+      "training_gpu_count": 1,
+      "validation_gpu_count": 2,
+      "per_device_batch_sizes": [
+        1
+      ],
+      "cumulative_optimizer_steps": 30949,
+      "peak_vram_by_gpu": {
+        "0": 1254953472,
+        "1": 969141760
+      },
+      "gpu": "Tesla T4",
+      "peak_gpu_allocated_bytes": 1254953472,
+      "peak_gpu_reserved_bytes": 2143289344
+    },
+    {
+      "epoch": 16,
+      "training_loss": 0.2952740090455167,
+      "validation_mean_dice": 0.8402805118457176,
+      "validation_dice_WT": 0.8960067297710224,
+      "validation_dice_TC": 0.8354256777513209,
+      "validation_dice_ET": 0.7894091280148084,
+      "epoch_seconds": 850.1924631910006,
+      "optimization_steps": 2063,
+      "samples": 2064,
+      "batches": 2064,
+      "training_batch_seconds": 338.9876331209998,
+      "batches_per_second": 6.0887176944985075,
+      "samples_per_second": 6.0887176944985075,
+      "validation_seconds": 511.20483007000075,
+      "workers": 8,
+      "validation_patients_per_second": 0.10758896779685882,
+      "execution_strategy": "single_gpu",
+      "training_devices": [
+        0
+      ],
+      "validation_devices": [
+        0,
+        1
+      ],
+      "global_batch_size": 1,
+      "training_gpu_count": 1,
+      "validation_gpu_count": 2,
+      "per_device_batch_sizes": [
+        1
+      ],
+      "cumulative_optimizer_steps": 33012,
+      "peak_vram_by_gpu": {
+        "0": 1254953472,
+        "1": 969141760
+      },
+      "gpu": "Tesla T4",
+      "peak_gpu_allocated_bytes": 1254953472,
+      "peak_gpu_reserved_bytes": 2143289344
+    },
+    {
+      "epoch": 17,
+      "training_loss": 0.2942621668732126,
+      "validation_mean_dice": 0.8374554613521309,
+      "validation_dice_WT": 0.8959657792059139,
+      "validation_dice_TC": 0.8355970322423648,
+      "validation_dice_ET": 0.7808035726081134,
+      "epoch_seconds": 849.2809327180003,
+      "optimization_steps": 2063,
+      "samples": 2064,
+      "batches": 2064,
+      "training_batch_seconds": 339.3420820549982,
+      "batches_per_second": 6.082357918890477,
+      "samples_per_second": 6.082357918890477,
+      "validation_seconds": 509.9388506630021,
+      "workers": 8,
+      "validation_patients_per_second": 0.10785606926887646,
+      "execution_strategy": "single_gpu",
+      "training_devices": [
+        0
+      ],
+      "validation_devices": [
+        0,
+        1
+      ],
+      "global_batch_size": 1,
+      "training_gpu_count": 1,
+      "validation_gpu_count": 2,
+      "per_device_batch_sizes": [
+        1
+      ],
+      "cumulative_optimizer_steps": 35075,
+      "peak_vram_by_gpu": {
+        "0": 1254953472,
+        "1": 969141760
+      },
+      "gpu": "Tesla T4",
+      "peak_gpu_allocated_bytes": 1254953472,
+      "peak_gpu_reserved_bytes": 2143289344
+    },
+    {
+      "epoch": 18,
+      "training_loss": 0.29514396452352176,
+      "validation_mean_dice": 0.8394524842642287,
+      "validation_dice_WT": 0.8956085658593619,
+      "validation_dice_TC": 0.8210150889714078,
+      "validation_dice_ET": 0.8017337979619166,
+      "epoch_seconds": 852.943162784999,
+      "optimization_steps": 2063,
+      "samples": 2064,
+      "batches": 2064,
+      "training_batch_seconds": 339.0048763729974,
+      "batches_per_second": 6.088407996022569,
+      "samples_per_second": 6.088407996022569,
+      "validation_seconds": 513.9382864120016,
+      "workers": 8,
+      "validation_patients_per_second": 0.107016740052538,
+      "execution_strategy": "single_gpu",
+      "training_devices": [
+        0
+      ],
+      "validation_devices": [
+        0,
+        1
+      ],
+      "global_batch_size": 1,
+      "training_gpu_count": 1,
+      "validation_gpu_count": 2,
+      "per_device_batch_sizes": [
+        1
+      ],
+      "cumulative_optimizer_steps": 37138,
+      "peak_vram_by_gpu": {
+        "0": 1254953472,
+        "1": 969141760
+      },
+      "gpu": "Tesla T4",
+      "peak_gpu_allocated_bytes": 1254953472,
+      "peak_gpu_reserved_bytes": 2143289344
+    },
+    {
+      "epoch": 19,
+      "training_loss": 0.29008346275505864,
+      "validation_mean_dice": 0.8391782354081943,
+      "validation_dice_WT": 0.897103105122178,
+      "validation_dice_TC": 0.8356566859277609,
+      "validation_dice_ET": 0.7847749151746439,
+      "epoch_seconds": 848.7152198050026,
+      "optimization_steps": 2064,
+      "samples": 2064,
+      "batches": 2064,
+      "training_batch_seconds": 338.67105628900026,
+      "batches_per_second": 6.094409196393547,
+      "samples_per_second": 6.094409196393547,
+      "validation_seconds": 510.0441635160023,
+      "workers": 8,
+      "validation_patients_per_second": 0.1078337993730898,
+      "execution_strategy": "single_gpu",
+      "training_devices": [
+        0
+      ],
+      "validation_devices": [
+        0,
+        1
+      ],
+      "global_batch_size": 1,
+      "training_gpu_count": 1,
+      "validation_gpu_count": 2,
+      "per_device_batch_sizes": [
+        1
+      ],
+      "cumulative_optimizer_steps": 39202,
+      "peak_vram_by_gpu": {
+        "0": 1254953472,
+        "1": 969141760
+      },
+      "gpu": "Tesla T4",
+      "peak_gpu_allocated_bytes": 1254953472,
+      "peak_gpu_reserved_bytes": 2143289344
+    },
+    {
+      "epoch": 20,
+      "training_loss": 0.28997649422615707,
+      "validation_mean_dice": 0.8296128239840472,
+      "validation_dice_WT": 0.8940675001492248,
+      "validation_dice_TC": 0.816142781555495,
+      "validation_dice_ET": 0.7786281902474219,
+      "epoch_seconds": 852.2890293070013,
+      "optimization_steps": 2063,
+      "samples": 2064,
+      "batches": 2064,
+      "training_batch_seconds": 340.26114980700004,
+      "batches_per_second": 6.065929069982642,
+      "samples_per_second": 6.065929069982642,
+      "validation_seconds": 512.0278795000013,
+      "workers": 8,
+      "validation_patients_per_second": 0.10741602596660924,
+      "execution_strategy": "single_gpu",
+      "training_devices": [
+        0
+      ],
+      "validation_devices": [
+        0,
+        1
+      ],
+      "global_batch_size": 1,
+      "training_gpu_count": 1,
+      "validation_gpu_count": 2,
+      "per_device_batch_sizes": [
+        1
+      ],
+      "cumulative_optimizer_steps": 41265,
+      "peak_vram_by_gpu": {
+        "0": 1254953472,
+        "1": 969141760
+      },
+      "gpu": "Tesla T4",
+      "peak_gpu_allocated_bytes": 1254953472,
+      "peak_gpu_reserved_bytes": 2143289344
+    }
+  ],
+  "io_history": [
+    {
+      "epoch": 1,
+      "serialization_seconds": 1.5502512690000003,
+      "persistence_seconds": null
+    },
+    {
+      "epoch": 2,
+      "serialization_seconds": 1.5341686219999247,
+      "persistence_seconds": null
+    },
+    {
+      "epoch": 3,
+      "serialization_seconds": 1.558701979000034,
+      "persistence_seconds": 76.18082924800001
+    },
+    {
+      "epoch": 4,
+      "serialization_seconds": 1.5415321969994693,
+      "persistence_seconds": null
+    },
+    {
+      "epoch": 5,
+      "serialization_seconds": 1.5460816489994613,
+      "persistence_seconds": null
+    },
+    {
+      "epoch": 6,
+      "serialization_seconds": 2.0568535330003215,
+      "persistence_seconds": 91.89748891300042
+    },
+    {
+      "epoch": 7,
+      "serialization_seconds": 2.060007215000951,
+      "persistence_seconds": null
+    },
+    {
+      "epoch": 8,
+      "serialization_seconds": 2.0575161180022405,
+      "persistence_seconds": null
+    },
+    {
+      "epoch": 9,
+      "serialization_seconds": 1.5491774319998513,
+      "persistence_seconds": 58.23970909200216
+    },
+    {
+      "epoch": 10,
+      "serialization_seconds": 1.5699622270003601,
+      "persistence_seconds": null
+    },
+    {
+      "epoch": 11,
+      "serialization_seconds": 1.5533127220005554,
+      "persistence_seconds": null
+    },
+    {
+      "epoch": 12,
+      "serialization_seconds": 2.053563318997476,
+      "persistence_seconds": 89.34701519900045
+    },
+    {
+      "epoch": 13,
+      "serialization_seconds": 2.064776521998283,
+      "persistence_seconds": null
+    },
+    {
+      "epoch": 14,
+      "serialization_seconds": 2.0584601769987785,
+      "persistence_seconds": null
+    },
+    {
+      "epoch": 15,
+      "serialization_seconds": 1.5378410169978451,
+      "persistence_seconds": 62.1969318449992
+    },
+    {
+      "epoch": 16,
+      "serialization_seconds": 1.5539197200014314,
+      "persistence_seconds": null
+    },
+    {
+      "epoch": 17,
+      "serialization_seconds": 2.0615520859973913,
+      "persistence_seconds": null
+    },
+    {
+      "epoch": 18,
+      "serialization_seconds": 2.0497671270022693,
+      "persistence_seconds": 92.46014893499887
+    },
+    {
+      "epoch": 19,
+      "serialization_seconds": 2.0888415240005997,
+      "persistence_seconds": null
+    },
+    {
+      "epoch": 20,
+      "serialization_seconds": 2.108327410998754,
+      "persistence_seconds": 86.903578595
+    }
+  ],
+  "cleanup_seconds": 0.18592920400260482,
+  "estimated_remaining_seconds": 0.0
+}

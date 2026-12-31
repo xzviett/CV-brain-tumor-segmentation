@@ -1,0 +1,5 @@
+# Preserve the bytes of the notebook and report exports from Kaggle.
+/notebooks/05_model_comparison.ipynb -text
+/notebooks/06_final_evaluation.ipynb -text
+/results/0[456]_*/** -text
+/results/0[456]_*/**/*.csv whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
